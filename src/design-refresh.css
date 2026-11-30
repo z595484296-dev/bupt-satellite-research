@@ -28,10 +28,10 @@
     color 0.3s,
     background-color 0.3s,
     border-color 0.3s,
-    transform 0.35s var(--ease-soft);
+    scale 160ms var(--ease-soft);
 }
 #main .button:active {
-  transform: scale(0.97);
+  scale: 0.97;
 }
 #main .text-link svg,
 #main .button svg {
@@ -116,7 +116,10 @@
 }
 
 /* 各处的标题字号 */
-#main .insight-pair .cg { --t: clamp(24px, 2.1vw, 32px); }
+#main .insight-pair .cg {
+  --t: clamp(24px, 2.1vw, 32px);
+  --gap-link: clamp(36px, 2.65vw, 38px);
+}
 #main .direction-card .cg { --t: clamp(21px, 1.75vw, 25px); }
 #main .direction-editorial .direction-card .cg { --t: 21px; --gap-link: calc(var(--t) * 1.1); }
 #main .article-list article:not(.featured) .cg { --t: clamp(22px, 1.9vw, 27px); }
@@ -358,9 +361,6 @@
   background: transparent;
   border-left-color: transparent;
 }
-#main .direction-cards {
-  animation: none;
-}
 #main .direction-panel h3 {
   font-weight: 540;
   letter-spacing: 0.01em;
@@ -399,6 +399,16 @@
   position: relative;
   isolation: isolate;
 }
+#main :is(.entry-link, .news-row, .related-row, .about-journal-link) {
+  border-radius: 14px;
+}
+#main .featured .entry-link,
+#main .research-list .entry-link {
+  border-radius: inherit;
+}
+#main .research-list .entry-link:focus-visible {
+  outline-offset: -3px;
+}
 #main .news-row::before {
   content: "";
   position: absolute;
@@ -409,28 +419,25 @@
   opacity: 0;
   transform: scaleX(0.97);
   transition:
-    opacity 0.5s var(--ease-soft),
-    transform 0.6s var(--ease-soft);
+    opacity 180ms ease,
+    transform 220ms var(--ease-soft);
 }
 #main .news-row:hover::before {
   opacity: 1;
   transform: scaleX(1);
 }
 #main .news-row h3 {
-  transition: transform 0.6s var(--ease-soft), color 0.4s;
+  transition: transform 220ms var(--ease-soft), color 180ms ease;
 }
 #main .news-row:hover h3 {
-  transform: translateX(6px);
+  transform: translateX(3px);
 }
 #main .news-row > svg {
-  transition: transform 0.6s var(--ease-soft), color 0.4s;
+  transition: transform 220ms var(--ease-soft), color 180ms ease;
 }
 #main .news-row:hover > svg {
   color: var(--blue);
   transform: translateX(4px);
-}
-#main .news-page .timeline .news-row:hover {
-  background: transparent;
 }
 
 /* ---------- 栏目页标题 ---------- */
@@ -458,17 +465,25 @@
 /* 研究与观点：筛选区对齐 */
 #main .library-tools {
   align-items: flex-start;
+  gap: 20px;
 }
 #main .library-tools .search {
   flex-shrink: 0;
-  min-height: 42px;
+  width: min(100%, 240px);
+}
+#main .library-tools .tabs {
+  gap: 8px;
+}
+#main .library-tools .tabs button {
+  padding: 7px 18px;
+  font-size: 14px;
 }
 #main .tabs button {
   transition:
-    color 0.3s var(--ease-soft),
-    background-color 0.3s var(--ease-soft),
-    border-color 0.3s var(--ease-soft),
-    transform 0.3s var(--ease-soft);
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms var(--ease-soft);
 }
 #main .tabs button:active {
   transform: scale(0.96);
@@ -485,15 +500,15 @@
   border-radius: 28px;
   background: var(--pale);
   transition:
-    transform 0.8s var(--ease-soft),
-    box-shadow 0.8s var(--ease-soft);
+    translate 220ms var(--ease-soft),
+    box-shadow 220ms ease;
 }
 #main .research-list article + article {
   margin-top: 20px;
   border-top: 0;
 }
 #main .research-list article:hover {
-  transform: translateY(-3px);
+  translate: 0 -3px;
   box-shadow: 0 30px 60px -40px rgba(16, 24, 40, 0.3);
 }
 #main .research-list .entry-link {
@@ -718,14 +733,17 @@
 }
 #main .cooperation-choice {
   transition:
-    border-color 0.4s var(--ease-soft),
-    background-color 0.4s var(--ease-soft),
-    transform 0.5s var(--ease-soft),
-    box-shadow 0.5s var(--ease-soft);
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms var(--ease-soft),
+    box-shadow 180ms ease;
 }
 #main .cooperation-choice:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 18px 36px -28px rgba(0, 60, 140, 0.35);
+}
+#main .cooperation-choice:active:enabled {
+  transform: scale(0.99);
 }
 #main .cooperation-choice strong {
   font-weight: var(--w-title);
@@ -735,18 +753,6 @@
 }
 #main .contact-form h2 {
   font-weight: var(--w-title);
-}
-#main .contact-form input,
-#main .contact-form select,
-#main .contact-form textarea {
-  transition:
-    border-color 0.3s,
-    box-shadow 0.3s;
-}
-#main .contact-form input:focus,
-#main .contact-form select:focus,
-#main .contact-form textarea:focus {
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.12);
 }
 #main .submit-button.is-busy {
   cursor: progress;
@@ -864,6 +870,9 @@
   #main .library-tools {
     align-items: stretch;
   }
+  #main .library-tools .search {
+    width: 100%;
+  }
   /* 分类标签横向滑动，不再折成多行 */
   #main .library-tools .tabs {
     min-width: 0;
@@ -871,9 +880,9 @@
     overflow-x: auto;
     scrollbar-width: none;
     margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+    padding: 4px max(var(--gutter), 40px) 4px var(--gutter);
+    scroll-padding-inline: var(--gutter) 40px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
   }
   #main .library-tools .tabs::-webkit-scrollbar {
     display: none;

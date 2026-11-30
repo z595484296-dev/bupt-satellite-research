@@ -37,6 +37,7 @@ import {
   nudge,
   settle,
   reduceMotion,
+  useReducedMotion,
 } from "./motion.js";
 const Admin = lazy(() => import("./Admin.jsx"));
 const hostedMirror = import.meta.env.VITE_SITES_MIRROR === "true";
@@ -139,7 +140,11 @@ function Header({ path, settings }) {
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 20);
     const escape = (event) => {
-      if (event.key === "Escape" && document.querySelector("#main-nav.open")) {
+      if (
+        event.key === "Escape" &&
+        !event.isComposing &&
+        document.querySelector("#main-nav.open")
+      ) {
         setOpen(false);
         menuButton.current?.focus();
       }
@@ -344,7 +349,7 @@ function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
                   </p>
                   <h4 className="cg-title">
                     <ReadingLink entry={entry} spaceUrl={s.sourceUrl}>
-                      {entry.title}
+                      <SemanticTitle text={entry.title} />
                     </ReadingLink>
                   </h4>
                   {(entry.subtitle || entry.summary) && (
@@ -522,7 +527,9 @@ function Home({ s, entries, search }) {
                   {entry.category || "中心动态"}
                 </span>
                 <time dateTime={entry.date}>{date(entry.date)}</time>
-                <h3>{entry.title}</h3>
+                <h3>
+                  <SemanticTitle text={entry.title} />
+                </h3>
                 <ArrowRight size={20} />
               </Link>
             ))}
@@ -666,7 +673,9 @@ function About({ s, entries, search }) {
                         {entry.category}
                       </span>
                     )}
-                    <h3 className="cg-title">{entry.title}</h3>
+                    <h3 className="cg-title">
+                      <SemanticTitle text={entry.title} />
+                    </h3>
                     {entry.summary && <p className="cg-sum">{entry.summary}</p>}
                   </span>
                   <ArrowUpRight size={22} aria-hidden="true" />
@@ -711,6 +720,39 @@ function PageTitle({ en, label, title, description }) {
     </div>
   );
 }
+function SearchField({ label, placeholder = label, value, onChange }) {
+  const inputRef = useRef(null);
+  function clear() {
+    onChange("");
+    inputRef.current?.focus({ preventScroll: true });
+  }
+  return (
+    <div className="search">
+      <label className="search-field">
+        <MagnifyingGlass size={19} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          aria-label={label}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !e.nativeEvent.isComposing && value) {
+              e.preventDefault();
+              e.stopPropagation();
+              clear();
+            }
+          }}
+        />
+      </label>
+      {value && (
+        <button type="button" aria-label="清除搜索" onClick={clear}>
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
 function Library({ kind, entries, s }) {
   const { filters, update, reset, returnQuery } = useArchiveFilters();
   const category = filters.category || "全部",
@@ -751,20 +793,7 @@ function Library({ kind, entries, s }) {
             </button>
           ))}
         </div>
-        <label className="search">
-          <MagnifyingGlass size={19} />
-          <input
-            aria-label="搜索内容"
-            placeholder="搜索内容"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {query && (
-            <button aria-label="清除搜索" onClick={() => setQuery("")}>
-              <X />
-            </button>
-          )}
-        </label>
+        <SearchField label="搜索内容" value={query} onChange={setQuery} />
       </div>
       <p className="archive-count" role="status">
         {filtered.length === items.length
@@ -779,7 +808,6 @@ function Library({ kind, entries, s }) {
           <article
             key={e.id}
             data-key={e.id}
-            data-reveal="fade"
             className={
               (e.featured && i === 0 ? "featured " : "") +
               (e.cover ? "with-cover" : "")
@@ -915,20 +943,12 @@ function News({ entries }) {
         description="记录研究进展与交流实践"
       />
       <div className="archive-tools" data-reveal="fade">
-        <label className="search">
-          <MagnifyingGlass size={20} aria-hidden="true" />
-          <input
-            aria-label="搜索中心动态"
-            placeholder="搜索活动、机构或关键词"
-            value={filters.query}
-            onChange={(e) => update("query", e.target.value)}
-          />
-          {filters.query && (
-            <button aria-label="清除搜索" onClick={() => update("query", "")}>
-              <X size={18} />
-            </button>
-          )}
-        </label>
+        <SearchField
+          label="搜索中心动态"
+          placeholder="搜索活动、机构或关键词"
+          value={filters.query}
+          onChange={(value) => update("query", value)}
+        />
         <label className="archive-select">
           <span>活动类型</span>
           <select
@@ -989,7 +1009,6 @@ function News({ entries }) {
                   className="news-row"
                   key={e.id}
                   data-key={e.id}
-                  data-reveal="fade"
                 >
                   <time dateTime={e.date || undefined}>
                     {e.date?.slice(5)
@@ -1000,7 +1019,9 @@ function News({ entries }) {
                     {e.category && (
                       <span className="tag cg-meta">{e.category}</span>
                     )}
-                    <h3 className="cg-title">{e.title}</h3>
+                    <h3 className="cg-title">
+                      <SemanticTitle text={e.title} />
+                    </h3>
                     <p className="cg-sum">{e.summary}</p>
                   </div>
                   <ArrowRight size={26} />
@@ -1057,7 +1078,11 @@ function BackToTop() {
     const update = () => setShow(scrollY > innerHeight * 1.2);
     update();
     addEventListener("scroll", update, { passive: true });
-    return () => removeEventListener("scroll", update);
+    addEventListener("resize", update);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+    };
   }, []);
   return (
     <button
@@ -1224,7 +1249,9 @@ function Detail({ entry, entries, s }) {
                 <span>
                   {item.kind === "research" ? "相关研究" : "相关观点"}
                 </span>
-                <h3>{item.title}</h3>
+                <h3>
+                  <SemanticTitle text={item.title} />
+                </h3>
               </div>
               {readingTarget(item, s.sourceUrl).external ? (
                 <ArrowUpRight size={22} />
@@ -1245,6 +1272,7 @@ function Detail({ entry, entries, s }) {
   );
 }
 function Contact({ s, entries, search }) {
+  const reduced = useReducedMotion();
   const context = contactContext(search, entries, s.directions);
   const [values, setValues] = useState({
       name: "",
@@ -1260,20 +1288,27 @@ function Contact({ s, entries, search }) {
   const choicesRef = useRef(null),
     errorRef = useRef(null),
     successRef = useRef(null),
-    firstChoice = useRef(true);
+    previousDirection = useRef(values.direction);
   useEffect(() => {
-    if (firstChoice.current) {
-      firstChoice.current = false;
-      return;
+    const changed = previousDirection.current !== values.direction;
+    previousDirection.current = values.direction;
+    if (changed && !reduced) {
+      const tween = pop(choicesRef.current?.querySelector('[aria-pressed="true"] .choice-status svg'));
+      return () => tween?.revert();
     }
-    pop(choicesRef.current?.querySelector('[aria-pressed="true"] .choice-status svg'));
-  }, [values.direction]);
+  }, [values.direction, reduced]);
   useEffect(() => {
-    if (error) nudge(errorRef.current);
-  }, [error]);
+    if (error && !reduced) {
+      const tween = nudge(errorRef.current);
+      return () => tween?.revert();
+    }
+  }, [error, reduced]);
   useEffect(() => {
-    if (id) settle(successRef.current?.children);
-  }, [id]);
+    if (id && !reduced) {
+      const tween = settle(successRef.current?.children);
+      return () => tween?.revert();
+    }
+  }, [id, reduced]);
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -1285,7 +1320,7 @@ function Contact({ s, entries, search }) {
       });
       setId(r.id);
     } catch (err) {
-      setError(err.message);
+      setError(err.status ? err.message : "暂时无法确认提交结果，请检查网络后再试。");
     } finally {
       setBusy(false);
     }
@@ -1353,7 +1388,24 @@ function Contact({ s, entries, search }) {
                 <TextLink to="/research">了解中心研究</TextLink>
               </div>
             ) : (
-              <form onSubmit={submit}>
+              <form
+                onSubmit={submit}
+                aria-busy={busy}
+                onInvalid={(e) => {
+                  const field = e.target;
+                  if (field.validity.valueMissing) {
+                    const prompts = {
+                      name: "请填写姓名。",
+                      email: "请填写联系邮箱。",
+                      message: "请简要介绍你的合作需求。",
+                    };
+                    field.setCustomValidity(prompts[field.name] || "");
+                  } else if (field.validity.typeMismatch && field.name === "email") {
+                    field.setCustomValidity("请填写完整的邮箱地址，例如 name@example.com。");
+                  }
+                }}
+                onInput={(e) => e.target.setCustomValidity("")}
+              >
                 <fieldset disabled={busy}>
                   <h2>留下合作意向</h2>
                   <p>请简要介绍你的合作需求。* 为必填项</p>
@@ -1588,6 +1640,7 @@ export function App() {
       <Contact key={search} s={s} entries={entries} search={search} />
     ) : (
       <Detail
+        key={path}
         entry={entries.find((e) => href(e) === path)}
         entries={entries}
         s={s}
