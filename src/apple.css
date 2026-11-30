@@ -554,12 +554,39 @@ footer {
 }
 .footer-bottom {
   grid-column: 1/-1;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 8px;
   border-top: 1px solid #d2d2d7;
   padding-top: 16px;
   color: var(--muted);
   font-size: 11px;
+}
+.footer-bottom > span {
+  overflow-wrap: anywhere;
+}
+.footer-icp {
+  grid-column: 1 / -1;
+  justify-self: center;
+  max-width: 100%;
+  line-height: 24px;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+.footer-icp:hover,
+.footer-icp:focus-visible {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-admin-link {
+  justify-self: end;
+  margin-inline-start: 16px;
+  white-space: nowrap;
 }
 
 .page-title {
@@ -1619,7 +1646,6 @@ textarea:focus {
   }
   .footer-bottom {
     font-size: 10px;
-    gap: 20px;
   }
   .page-title {
     padding: 38px 0 28px;

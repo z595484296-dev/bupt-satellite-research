@@ -191,6 +191,9 @@ function Header({ path, settings }) {
   );
 }
 function Footer({ s }) {
+  const configuredIcp =
+    typeof s.icpNumber === "string" ? s.icpNumber.trim() : "";
+  const icpNumber = configuredIcp || "京ICP备2025123866号-2";
   return (
     <footer>
       <div className="container footer-inner">
@@ -211,7 +214,19 @@ function Footer({ s }) {
         </nav>
         <div className="footer-bottom">
           <span>{s.footer}</span>
-          {!hostedMirror && <Link href="/admin">内容管理</Link>}
+          {!hostedMirror && (
+            <Link className="footer-admin-link" href="/admin">
+              内容管理
+            </Link>
+          )}
+          <a
+            className="footer-icp"
+            href="https://beian.miit.gov.cn/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {icpNumber}
+          </a>
         </div>
       </div>
     </footer>
