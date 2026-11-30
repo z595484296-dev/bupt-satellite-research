@@ -13,6 +13,8 @@
   --cyan: #0071e3;
   --muted: #6e6e73;
   --line: #d2d2d7;
+  --field-hover: #b4b4bc;
+  --field-ring: 0 0 0 3.5px rgba(0, 113, 227, 0.14);
   --pale: #f5f5f7;
   --gutter: clamp(24px, 5vw, 80px);
 }
@@ -96,8 +98,8 @@ a:hover {
   color: var(--blue);
 }
 :focus-visible {
-  outline: 3px solid #0071e3;
-  outline-offset: 5px;
+  outline: 2px solid rgba(0, 113, 227, 0.72);
+  outline-offset: 2px;
 }
 .container {
   width: min(1200px, calc(100% - var(--gutter) - var(--gutter)));
@@ -554,12 +556,39 @@ footer {
 }
 .footer-bottom {
   grid-column: 1/-1;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 8px;
   border-top: 1px solid #d2d2d7;
   padding-top: 16px;
   color: var(--muted);
   font-size: 11px;
+}
+.footer-bottom > span {
+  overflow-wrap: anywhere;
+}
+.footer-icp {
+  grid-column: 1 / -1;
+  justify-self: center;
+  max-width: 100%;
+  line-height: 24px;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+.footer-icp:hover,
+.footer-icp:focus-visible {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-admin-link {
+  justify-self: end;
+  margin-inline-start: 16px;
+  white-space: nowrap;
 }
 
 .page-title {
@@ -709,42 +738,88 @@ footer {
   border-color: var(--blue);
   color: #fff;
 }
-.tabs button:hover {
+.tabs button:hover:not([aria-pressed="true"]) {
   border-color: #80b1e8;
+  background-color: #f5f8fc;
+}
+.tabs button[aria-pressed="true"]:hover {
+  background-color: #0066cc;
+  border-color: #0066cc;
 }
 .search {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
   max-width: 280px;
   min-width: 190px;
+  height: 44px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 0 15px;
   color: var(--muted);
+  background: #fff;
   margin: 0;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.search:hover {
+  border-color: var(--field-hover);
+}
+.search:focus-within,
+.upload-button:focus-within {
+  border-color: var(--blue);
+  box-shadow: var(--field-ring);
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 15px;
+  cursor: text;
+}
+.search:has(button) .search-field {
+  padding-right: 42px;
+}
+.search-field > svg {
+  transition: color 180ms ease;
+}
+.search:focus-within .search-field > svg {
+  color: var(--blue);
 }
 .search input {
   width: 100%;
-  padding: 10px 0;
+  height: 100%;
+  padding: 0;
   border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
   background: transparent;
+  color: var(--navy);
   font-size: 15px;
   min-width: 0;
   margin: 0;
 }
-.search input:focus-visible {
-  outline-offset: 0;
-}
 .search button {
+  position: absolute;
+  right: 8px;
   border: 0;
+  border-radius: 50%;
   background: transparent;
+  color: var(--muted);
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  min-height: 36px;
+  flex: none;
+  width: 28px;
+  height: 28px;
   padding: 0;
+}
+.search button:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--navy);
 }
 .entry-link {
   display: flex;
@@ -1030,7 +1105,7 @@ footer {
   border-color: var(--blue);
   background: #edf5ff;
 }
-.cooperation-choice:hover {
+.cooperation-choice:hover:enabled {
   border-color: var(--blue);
 }
 .choice-status {
@@ -1086,12 +1161,12 @@ label {
 label > span {
   color: #b83131;
 }
-input,
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], .search input)),
 select,
 textarea {
-  display: block;
   width: 100%;
-  border: 1px solid #d2d2d7;
+  min-width: 0;
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: #fff;
   min-height: 48px;
@@ -1099,19 +1174,57 @@ textarea {
   margin-top: 8px;
   color: #1d1d1f;
   line-height: 1.5;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+select {
+  display: inline-flex;
+  align-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  background-position: right 14px center;
+  text-overflow: ellipsis;
+}
+select::picker-icon {
+  display: none;
+}
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], .search input)) {
+  display: block;
 }
 input::placeholder,
 textarea::placeholder {
   color: #85858b;
 }
 textarea {
+  display: block;
   resize: vertical;
   min-height: 140px;
 }
-input:focus,
-select:focus,
-textarea:focus {
+:is(input, textarea, select):where(:not([type="checkbox"], [type="radio"], [type="file"], .search input)):enabled:hover:not(:focus) {
+  border-color: var(--field-hover);
+}
+:is(input, textarea, select):where(:not([type="checkbox"], [type="radio"], [type="file"], .search input)):enabled:focus {
+  outline: none;
   border-color: var(--blue);
+  box-shadow: var(--field-ring);
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+  select::picker-icon {
+    display: inline-block;
+  }
+  .search:focus-within,
+  .upload-button:focus-within,
+  :is(input, textarea, select):where(:not(.search input, [type="file"], [type="checkbox"], [type="radio"])):enabled:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
 }
 .field-pair {
   display: grid;
@@ -1619,7 +1732,6 @@ textarea:focus {
   }
   .footer-bottom {
     font-size: 10px;
-    gap: 20px;
   }
   .page-title {
     padding: 38px 0 28px;
@@ -1724,7 +1836,7 @@ textarea:focus {
     min-height: 43px;
   }
   .search input {
-    font-size: 15px;
+    font-size: 16px;
   }
   .entry-link {
     padding: 28px 0;

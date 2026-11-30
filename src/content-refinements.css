@@ -89,8 +89,8 @@
 .direction-empty .text-link {
   margin-top: 24px;
 }
-.direction-results:focus-visible {
-  outline-offset: 8px;
+.direction-results {
+  border-radius: 14px;
 }
 .article-list article:not(.featured) .text-link {
   display: inline-flex;
@@ -202,7 +202,7 @@
 .related-row > div {
   flex: 1;
 }
-.related-row span {
+.related-row > div > span {
   font-size: 13px;
   color: var(--muted);
 }
@@ -239,21 +239,6 @@
 }
 .contact-page .page-title {
   padding-bottom: 38px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .direction-cards {
-    animation: direction-change 180ms ease-out;
-  }
-  @keyframes direction-change {
-    from {
-      opacity: 0.6;
-      transform: translateY(5px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
 }
 @media (max-width: 1000px) {
   .about-overview {
@@ -329,7 +314,7 @@
     font-size: 23px;
   }
   .research-detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding-top: 26px;
   }
