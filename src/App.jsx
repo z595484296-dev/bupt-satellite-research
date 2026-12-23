@@ -13,6 +13,9 @@ import {
   newestEntries,
   filterEntries,
   archiveReturnPath,
+  stripHeadingPeriod,
+  entryType,
+  entryYear,
 } from "./content-navigation.js";
 import {
   ArrowRight,
@@ -375,7 +378,7 @@ function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
     </div>
   );
 }
-function CollaborationCTA({ title = "下一步，一起探索。" }) {
+function CollaborationCTA({ title = "下一步，一起探索" }) {
   return (
     <section className="collaboration-cta container" data-reveal-group>
       <h2 data-reveal="title">{title}</h2>
@@ -429,7 +432,7 @@ function Home({ s, entries, search }) {
     <div className="home-satellite">
       <section className="apple-hero" data-intro>
         <div className="hero-copy container">
-          <HeroTitle text={s.heroTitle} />
+          <HeroTitle text={stripHeadingPeriod(s.heroTitle)} />
           <p data-intro-item>{s.heroSubtitle}</p>
           <div className="actions">
             <Link className="button" href="/research" data-intro-item>
@@ -445,7 +448,7 @@ function Home({ s, entries, search }) {
       </section>
       <section className="home-intro container" data-reveal-group>
         <div>
-          <h2 data-reveal="title">{s.aboutTitle}</h2>
+          <h2 data-reveal="title">{stripHeadingPeriod(s.aboutTitle)}</h2>
           <Link className="button secondary" href="/about" data-reveal="fade">
             了解中心
             <ArrowRight size={18} />
@@ -457,7 +460,7 @@ function Home({ s, entries, search }) {
       </section>
       <section className="home-research" id="research-directions">
         <div className="container">
-          <h2 data-reveal="title">从关键问题出发。</h2>
+          <h2 data-reveal="title">从关键问题出发</h2>
           <div data-reveal="fade">
             <DirectionExplorer
               s={s}
@@ -470,7 +473,7 @@ function Home({ s, entries, search }) {
       {insights.length > 0 && (
         <section className="container home-editorial">
           <div className="section-heading" data-reveal-group>
-            <h2 data-reveal="title">新的思考，持续发生。</h2>
+            <h2 data-reveal="title">新的思考，持续发生</h2>
             <TextLink to="/insights" data-reveal="fade">
               全部观点
             </TextLink>
@@ -554,7 +557,7 @@ function About({ s, entries, search }) {
             关于中心
           </p>
           <h1 id="about-title" data-reveal="title">
-            {s.aboutTitle}
+            {stripHeadingPeriod(s.aboutTitle)}
           </h1>
           <p className="about-lead" data-reveal="fade">
             {s.aboutIntro}
@@ -627,7 +630,7 @@ function About({ s, entries, search }) {
         <div className="container">
           <div className="about-section-heading" data-reveal-group>
             <h2 id="about-research-title" data-reveal="title">
-              我们关注的问题。
+              我们关注的问题
             </h2>
             <TextLink to="/research" data-reveal="fade">
               全部研究成果
@@ -652,7 +655,7 @@ function About({ s, entries, search }) {
           <div className="about-section-heading" data-reveal-group>
             <div>
               <h2 id="about-practice-title" data-reveal="title">
-                交流与实践。
+                交流与实践
               </h2>
               <p data-reveal="fade">走进产业现场，围绕真实问题展开交流。</p>
             </div>
@@ -696,7 +699,7 @@ function About({ s, entries, search }) {
             <h2 id="about-connect-title" data-reveal="title">
               让研究与实践，
               <br />
-              在这里相遇。
+              在这里相遇
             </h2>
             <p data-reveal="fade">联合研究、产业交流、学术研讨。</p>
           </div>
@@ -767,6 +770,10 @@ function Library({ kind, entries, s }) {
   ];
   const filtered = filterEntries(items, filters);
   const research = kind === "research";
+  const researchTypes = [...new Set(items.map(entryType).filter(Boolean))];
+  const researchYears = [
+    ...new Set(items.map(entryYear).filter(Boolean)),
+  ].sort((a, b) => b.localeCompare(a));
   const listRef = useRef(null);
   useListMotion(listRef, filtered.map((e) => e.id).join("|"));
   return (
@@ -776,30 +783,83 @@ function Library({ kind, entries, s }) {
       <PageTitle
         en={research ? "RESEARCH & PUBLICATIONS" : "INSIGHTS"}
         label={research ? "研究成果" : "观点洞察"}
-        title={research ? "从关键问题出发。" : "新的思考，持续发生。"}
+        title={research ? "从关键问题出发" : "新的思考，持续发生"}
         description={
           research ? "从商业模式到产业生态" : "理解产业变化，分享研究思考"
         }
       />
-      <div className="library-tools" data-reveal="fade">
-        <div className="tabs" role="group" aria-label="内容分类">
-          {cats.map((c) => (
-            <button
-              key={c}
-              aria-pressed={category === c}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <SearchField label="搜索内容" value={query} onChange={setQuery} />
-      </div>
-      <p className="archive-count" role="status">
-        {filtered.length === items.length
-          ? `共 ${items.length} 篇`
-          : `找到 ${filtered.length} 篇，共 ${items.length} 篇`}
-      </p>
+      {research ? (
+        <>
+          <div className="archive-tools" data-reveal="fade">
+            <SearchField
+              label="搜索研究成果"
+              placeholder="搜索成果、作者或关键词"
+              value={filters.query}
+              onChange={(value) => update("query", value)}
+            />
+            <label className="archive-select">
+              <span>成果类型</span>
+              <select
+                value={filters.category}
+                aria-label="成果类型"
+                onChange={(e) => update("category", e.target.value)}
+              >
+                <option value="">全部类型</option>
+                {researchTypes.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label className="archive-select">
+              <span>年份</span>
+              <select
+                value={filters.year}
+                aria-label="年份"
+                onChange={(e) => update("year", e.target.value)}
+              >
+                <option value="">全部年份</option>
+                {researchYears.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="archive-summary">
+            <p className="archive-count" role="status">
+              {filtered.length === items.length
+                ? `共 ${items.length} 项成果`
+                : `找到 ${filtered.length} 项，共 ${items.length} 项成果`}
+            </p>
+            {Object.values(filters).some(Boolean) && (
+              <button className="reset-filters" onClick={reset}>
+                重置筛选
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="library-tools" data-reveal="fade">
+            <div className="tabs" role="group" aria-label="内容分类">
+              {cats.map((c) => (
+                <button
+                  key={c}
+                  aria-pressed={category === c}
+                  onClick={() => setCategory(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <SearchField label="搜索内容" value={query} onChange={setQuery} />
+          </div>
+          <p className="archive-count" role="status">
+            {filtered.length === items.length
+              ? `共 ${items.length} 篇`
+              : `找到 ${filtered.length} 篇，共 ${items.length} 篇`}
+          </p>
+        </>
+      )}
       <div
         className={research ? "research-list" : "article-list"}
         ref={listRef}
@@ -867,10 +927,20 @@ function Library({ kind, entries, s }) {
       </div>
       {!filtered.length && (
         <div className="empty">
-          <h2>{items.length ? "暂未找到相关内容" : "暂无已发布内容"}</h2>
+          <h2>
+            {items.length
+              ? research
+                ? "暂未找到相关成果"
+                : "暂未找到相关内容"
+              : research
+                ? "暂无已发布成果"
+                : "暂无已发布内容"}
+          </h2>
           <p>
             {items.length
-              ? "试试其他关键词或分类。"
+              ? research
+                ? "试试其他关键词，或调整成果类型与年份。"
+                : "试试其他关键词或分类。"
               : "新的研究内容将在这里更新。"}
           </p>
           {items.length > 0 && (
@@ -880,12 +950,12 @@ function Library({ kind, entries, s }) {
                 reset();
               }}
             >
-              显示全部内容
+              {research ? "显示全部成果" : "显示全部内容"}
             </button>
           )}
         </div>
       )}
-      {research && <CollaborationCTA title="围绕共同问题，开展深入交流。" />}
+      {research && <CollaborationCTA title="围绕共同问题，开展深入交流" />}
     </div>
   );
 }
@@ -939,7 +1009,7 @@ function News({ entries }) {
       <PageTitle
         en="NEWS & ACTIVITIES"
         label="中心动态"
-        title="记录每一步探索。"
+        title="记录每一步探索"
         description="记录研究进展与交流实践"
       />
       <div className="archive-tools" data-reveal="fade">
@@ -1331,12 +1401,12 @@ function Contact({ s, entries, search }) {
         <PageTitle
           en="COLLABORATION"
           label="合作交流"
-          title="下一步，一起探索。"
+          title="下一步，一起探索"
           description="联合研究、产业交流、学术研讨。"
         />
         <div className="contact-grid">
           <div className="contact-intro">
-            <h2 data-reveal="title">找到共同的问题。</h2>
+            <h2 data-reveal="title">找到共同的问题</h2>
             <div
               className="cooperation-types"
               ref={choicesRef}
