@@ -30,17 +30,21 @@ const blank = {
 export default function Admin({ onUpdate }) {
   const [logged, setLogged] = useState(null),
     [data, setData] = useState(null),
-    [tab, setTab] = useState(() =>
-      new URLSearchParams(window.location.search).get("tab") === "flowus"
+    [tab, setTab] = useState(() => {
+      const requested = new URLSearchParams(window.location.search).get("tab");
+      return requested === "flowus"
         ? "FlowUs 同步"
-        : "内容库",
-    ),
+        : requested === "analytics"
+          ? "访问统计"
+          : "内容库";
+    }),
     [editor, setEditor] = useState(null),
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [uploads, setUploads] = useState(0),
     [inquiries, setInquiries] = useState([]),
+    [analytics, setAnalytics] = useState(null),
     [kind, setKind] = useState("all");
   function handleError(e) {
     if (e.status === 401 && logged) {
@@ -66,6 +70,8 @@ export default function Admin({ onUpdate }) {
   useEffect(() => {
     if (logged && tab === "合作意向")
       request("/api/admin/inquiries").then(setInquiries).catch(handleError);
+    if (logged && tab === "访问统计")
+      request("/api/admin/analytics").then(setAnalytics).catch(handleError);
   }, [tab, logged]);
   async function action(fn) {
     setBusy(true);
@@ -187,8 +193,14 @@ export default function Admin({ onUpdate }) {
       </header>
       <div className="admin-shell">
         <aside aria-label="后台导航">
-          {["内容库", "FlowUs 同步", "站点信息", "合作意向", "账号安全"].map(
-            (x) => (
+          {[
+            "内容库",
+            "访问统计",
+            "FlowUs 同步",
+            "站点信息",
+            "合作意向",
+            "账号安全",
+          ].map((x) => (
               <button
                 key={x}
                 disabled={uploads > 0}
@@ -464,7 +476,12 @@ export default function Admin({ onUpdate }) {
                             {names[e.kind]} · {e.category || "未分类"}
                           </span>
                           <h3>{e.title}</h3>
-                          <small>{e.date || "未设置日期"}</small>
+                          <small>
+                            {e.date || "未设置日期"}
+                            {analytics?.topEntries?.find((x) => x.id === e.id)
+                              ? ` · 阅读 ${analytics.topEntries.find((x) => x.id === e.id).views}`
+                              : ""}
+                          </small>
                         </div>
                         <ArrowRight />
                       </button>
@@ -472,6 +489,16 @@ export default function Admin({ onUpdate }) {
                 </div>
               </>
             )
+          ) : tab === "访问统计" ? (
+            <AnalyticsPanel
+              analytics={analytics}
+              busy={busy}
+              onRefresh={() =>
+                action(async () =>
+                  setAnalytics(await request("/api/admin/analytics")),
+                )
+              }
+            />
           ) : tab === "FlowUs 同步" ? (
             <FlowusAdmin
               onUpdate={() => {
@@ -636,6 +663,216 @@ export default function Admin({ onUpdate }) {
         </main>
       </div>
     </div>
+  );
+}
+function AnalyticsPanel({ analytics, busy, onRefresh }) {
+  const deviceLabels = {
+    desktop: "桌面端",
+    mobile: "手机",
+    tablet: "平板",
+  };
+  const statusLabels = {
+    published: "已发布",
+    draft: "草稿",
+    removed: "已移除",
+  };
+  const kindLabels = {
+    research: "研究成果",
+    insight: "观点洞察",
+    news: "中心动态",
+  };
+  const recent = analytics?.daily?.slice(-14) || [];
+  const maxViews = Math.max(1, ...recent.map((d) => d.views));
+  return (
+    <>
+      <div className="admin-heading">
+        <div>
+          <p className="eyebrow">ANALYTICS</p>
+          <h1>访问统计</h1>
+          <p>
+            基于匿名日哈希统计浏览量、独立访客、阅读排行、来源与设备分布，不保存明文
+            IP。
+          </p>
+        </div>
+        <div className="analytics-actions">
+          <button
+            className="button secondary"
+            disabled={busy}
+            onClick={onRefresh}
+          >
+            {busy ? "刷新中…" : "刷新"}
+          </button>
+          <a
+            className="button secondary"
+            href="/api/admin/analytics/export"
+            download
+          >
+            导出统计 JSON
+          </a>
+        </div>
+      </div>
+      {!analytics ? (
+        <p>正在加载统计数据…</p>
+      ) : (
+        <div className="analytics-wrap">
+          <div className="analytics-kpis">
+            {[
+              ["累计浏览量（PV）", analytics.totals.views, ""],
+              [
+                "今日浏览 / 访客",
+                `${analytics.totals.todayViews} / ${analytics.totals.todayVisitors}`,
+                "PV / UV",
+              ],
+              [
+                "近 7 天浏览 / 访客",
+                `${analytics.totals.last7DaysViews} / ${analytics.totals.last7DaysVisitors}`,
+                "PV / UV",
+              ],
+              [
+                "近 30 天浏览 / 访客",
+                `${analytics.totals.last30DaysViews} / ${analytics.totals.last30DaysVisitors}`,
+                "PV / UV",
+              ],
+              ["文章阅读总量", analytics.totals.entryViews, ""],
+              ["附件下载量", analytics.totals.downloads, ""],
+            ].map(([label, value, hint]) => (
+              <div className="analytics-kpi" key={label}>
+                <span>{label}</span>
+                <strong>{value}</strong>
+                {hint && <small>{hint}</small>}
+              </div>
+            ))}
+          </div>
+
+          <section className="analytics-section">
+            <h2>近 14 天浏览趋势</h2>
+            <div className="analytics-bars" role="list" aria-label="近 14 天浏览趋势">
+              {recent.map((d) => (
+                <div className="analytics-bar-col" key={d.date} role="listitem">
+                  <span className="analytics-bar-val">{d.views}</span>
+                  <div className="analytics-bar-track">
+                    <span
+                      className="analytics-bar-fill"
+                      style={{
+                        height: `${Math.max(d.views > 0 ? 6 : 0, Math.round((d.views / maxViews) * 100))}%`,
+                      }}
+                      title={`${d.date}: 浏览 ${d.views} / 访客 ${d.visitors}`}
+                    />
+                  </div>
+                  <time>{d.date.slice(5)}</time>
+                  <small>UV {d.visitors}</small>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="analytics-section">
+            <h2>热门内容阅读排行</h2>
+            {!analytics.topEntries.length ? (
+              <p className="muted">暂无内容记录。</p>
+            ) : (
+              <div className="analytics-table-scroll">
+                <table className="analytics-table">
+                  <thead>
+                    <tr>
+                      <th>标题</th>
+                      <th>栏目</th>
+                      <th>状态</th>
+                      <th>阅读量</th>
+                      <th>下载量</th>
+                      <th>最近访问</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {analytics.topEntries.slice(0, 30).map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.title}</td>
+                        <td>{kindLabels[item.kind] || "—"}</td>
+                        <td>
+                          <span className={"status " + item.status}>
+                            {statusLabels[item.status] || item.status}
+                          </span>
+                        </td>
+                        <td className="num">{item.views}</td>
+                        <td className="num">{item.downloads}</td>
+                        <td>
+                          {item.lastViewedAt
+                            ? new Date(item.lastViewedAt).toLocaleString(
+                                "zh-CN",
+                              )
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <div className="analytics-grid">
+            <BreakdownCard
+              title="热门页面"
+              rows={analytics.topPages.map((x) => ({
+                label: x.path,
+                views: x.views,
+              }))}
+            />
+            <BreakdownCard
+              title="访问来源"
+              rows={analytics.referrers.map((x) => ({
+                label: x.source === "direct" ? "直接访问 / 书签" : x.source,
+                views: x.views,
+              }))}
+            />
+            <BreakdownCard
+              title="设备分布"
+              rows={analytics.devices.map((x) => ({
+                label: deviceLabels[x.name] || x.name,
+                views: x.views,
+              }))}
+            />
+            <BreakdownCard
+              title="浏览器"
+              rows={analytics.browsers.map((x) => ({
+                label: x.name,
+                views: x.views,
+              }))}
+            />
+            <BreakdownCard
+              title="操作系统"
+              rows={analytics.os.map((x) => ({
+                label: x.name,
+                views: x.views,
+              }))}
+            />
+          </div>
+          <p className="field-help">
+            统计更新时间：
+            {new Date(analytics.generatedAt).toLocaleString("zh-CN")}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+function BreakdownCard({ title, rows }) {
+  return (
+    <section className="analytics-section analytics-card">
+      <h3>{title}</h3>
+      {!rows.length ? (
+        <p className="muted">暂无数据</p>
+      ) : (
+        <ul className="analytics-list">
+          {rows.map((r) => (
+            <li key={r.label}>
+              <span title={r.label}>{r.label}</span>
+              <strong>{r.views}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 function Settings({ data, busy, onSave }) {
