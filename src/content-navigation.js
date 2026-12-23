@@ -45,6 +45,12 @@ const directionAliases = {
   产业政策: ["产业政策", "政策分析", "政策研究"],
   应用与产业案例: ["应用", "产业案例", "案例研究"],
 };
+function researchOrder(a, b) {
+  return a.kind === "research" && b.kind === "research"
+    ? (b.sequence ?? -1) - (a.sequence ?? -1)
+    : 0;
+}
+
 export function relatedEntries(direction, entries) {
   const terms =
     directionAliases[direction.title] ||
@@ -63,6 +69,7 @@ export function relatedEntries(direction, entries) {
     .sort(
       (a, b) =>
         Number(b.kind === "research") - Number(a.kind === "research") ||
+        researchOrder(a, b) ||
         Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
         (b.date || "").localeCompare(a.date || ""),
     );
@@ -114,7 +121,11 @@ export function groupNews(entries) {
 export function newestEntries(entries, kind) {
   return entries
     .filter((e) => e.kind === kind && e.status !== "draft")
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    .sort(
+      (a, b) =>
+        researchOrder(a, b) ||
+        (b.date || "").localeCompare(a.date || ""),
+    );
 }
 
 export function filterEntries(
