@@ -468,16 +468,6 @@ function Home({ s, entries, search, siteViews }) {
               认识中心
             </Link>
           </div>
-          {typeof siteViews === "number" && (
-            <div
-              className="home-visit-stat"
-              data-intro-item
-              aria-label={`网站累计访问 ${siteViews} 次`}
-            >
-              <Eye size={15} aria-hidden="true" />
-              <span>网站累计访问 {siteViews} 次</span>
-            </div>
-          )}
         </div>
         <SatelliteHero />
       </section>
@@ -576,6 +566,17 @@ function Home({ s, entries, search, siteViews }) {
         </section>
       )}
       <CollaborationCTA />
+      {typeof siteViews === "number" && (
+        <div className="container home-visit-footer">
+          <div
+            className="home-visit-stat"
+            aria-label={`访问统计：${siteViews}`}
+          >
+            <Eye size={14} aria-hidden="true" />
+            <span>访问统计：{siteViews}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
