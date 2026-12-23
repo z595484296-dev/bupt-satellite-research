@@ -493,7 +493,7 @@
   letter-spacing: 0.04em;
 }
 
-/* 研究与成果：所有研究条目统一为同一种卡片 */
+/* 研究成果：所有研究条目统一为同一种卡片 */
 #main .research-list article {
   position: relative;
   overflow: hidden;
