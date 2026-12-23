@@ -12,6 +12,9 @@ import {
   archiveReturnPath,
   directionContactPath,
   imageCaption,
+  entryType,
+  entryYear,
+  stripHeadingPeriod,
 } from "../src/content-navigation.js";
 
 test("articles use their direct source, but uploaded text takes precedence", () => {
@@ -183,4 +186,88 @@ test("research uses descending numeric sequence, then date, missing numbers last
     kind: "research", sequence, id, date: ["2030", "2029", "2024", "2025", "2020"][id],
   }));
   assert.deepEqual(newestEntries(entries, "research").map(e => e.id), [4, 3, 2, 1, 0]);
+});
+
+test("research filter matches format/category fallback, date/period year, and metadata keywords", () => {
+  const entries = [
+    {
+      id: "r1",
+      kind: "research",
+      format: "企业项目",
+      category: "",
+      title: "卫星互联网二代系统商业模式研究",
+      author: "张斌、徐俊杰",
+      date: "2025-12",
+      period: "2024.9-2025.12",
+    },
+    {
+      id: "r2",
+      kind: "research",
+      format: "获奖论文",
+      category: "",
+      title: "AOM最佳论文",
+      author: "Bin Zhang",
+      date: "",
+      period: "2020",
+    },
+    {
+      id: "r3",
+      kind: "research",
+      format: "",
+      category: "产业政策",
+      title: "政策研究专题",
+      author: "中心团队",
+      date: "",
+      period: "2021.1-2023.6",
+    },
+  ];
+  assert.equal(entryType(entries[0]), "企业项目");
+  assert.equal(entryType(entries[2]), "产业政策");
+  assert.equal(entryYear(entries[0]), "2025");
+  assert.equal(entryYear(entries[1]), "2020");
+  assert.equal(entryYear(entries[2]), "2023");
+  assert.deepEqual(
+    filterEntries(entries, { category: "企业项目" }).map((e) => e.id),
+    ["r1"],
+  );
+  assert.deepEqual(
+    filterEntries(entries, { category: "产业政策" }).map((e) => e.id),
+    ["r3"],
+  );
+  assert.deepEqual(
+    filterEntries(entries, { year: "2020" }).map((e) => e.id),
+    ["r2"],
+  );
+  assert.deepEqual(
+    filterEntries(entries, { year: "2023" }).map((e) => e.id),
+    ["r3"],
+  );
+  assert.deepEqual(
+    filterEntries(entries, { query: "获奖论文 2020" }).map((e) => e.id),
+    ["r2"],
+  );
+  assert.deepEqual(
+    filterEntries(entries, { query: "徐俊杰 企业项目" }).map((e) => e.id),
+    ["r1"],
+  );
+  assert.equal(
+    archiveReturnPath(
+      "?return=" +
+        encodeURIComponent("/research?q=卫星&category=企业项目&year=2025"),
+      "research",
+    ),
+    "/research?q=%E5%8D%AB%E6%98%9F&category=%E4%BC%81%E4%B8%9A%E9%A1%B9%E7%9B%AE&year=2025",
+  );
+});
+
+test("stripHeadingPeriod removes trailing periods per line without touching commas", () => {
+  assert.equal(stripHeadingPeriod("理解产业。\n连接未来。"), "理解产业\n连接未来");
+  assert.equal(
+    stripHeadingPeriod("卫星互联网，\n从连接到价值。"),
+    "卫星互联网，\n从连接到价值",
+  );
+  assert.equal(stripHeadingPeriod("从关键问题出发。"), "从关键问题出发");
+  assert.equal(stripHeadingPeriod("没有句号"), "没有句号");
+  assert.equal(stripHeadingPeriod(""), "");
+  assert.equal(stripHeadingPeriod(undefined), "");
 });

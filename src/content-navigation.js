@@ -128,6 +128,22 @@ export function newestEntries(entries, kind) {
     );
 }
 
+export function stripHeadingPeriod(text = "") {
+  return String(text || "").replace(/。+(?=\s*(?:\n|$))/g, "");
+}
+
+export function entryType(entry) {
+  return entry.kind === "research"
+    ? entry.format || entry.category || ""
+    : entry.category || "";
+}
+
+export function entryYear(entry) {
+  if (/^\d{4}/.test(entry.date || "")) return entry.date.slice(0, 4);
+  const years = (entry.period || "").match(/\d{4}/g);
+  return years ? years[years.length - 1] : "";
+}
+
 export function filterEntries(
   entries,
   { query = "", category = "", year = "" } = {},
@@ -135,14 +151,16 @@ export function filterEntries(
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter(
     (e) =>
-      (!category || e.category === category) &&
-      (!year || e.date?.slice(0, 4) === year) &&
+      (!category || entryType(e) === category) &&
+      (!year || entryYear(e) === year) &&
       terms.every((term) =>
         [
           e.title,
           e.subtitle,
           e.summary,
           e.category,
+          e.format,
+          e.period,
           e.author,
           e.channel,
           e.body,

@@ -3,9 +3,9 @@ export const initialContent = {
   "settings": {
     "name": "卫星互联网研究中心",
     "affiliation": "北京邮电大学经济管理学院",
-    "heroTitle": "理解产业。\n连接未来。",
+    "heroTitle": "理解产业\n连接未来",
     "heroSubtitle": "依托北京邮电大学经济管理学院\n探索卫星互联网商业化与产业生态",
-    "aboutTitle": "连接技术创新\n与商业实践。",
+    "aboutTitle": "连接技术创新\n与商业实践",
     "aboutIntro": "中心成立于2024年12月，依托北京邮电大学经济管理学院，聚焦卫星互联网商业化与产业生态建设。",
     "aboutBody": "2024年12月，在北京邮电大学经济管理学院大力支持下成立研究中心，并获得北京邮电大学批准。中心依托北京邮电大学在信息通信工程、网络空间安全、产业经济管理等学科优势，整合校内卫星通信与空间信息领域研究力量，旨在推动我国卫星互联网商业化与生态建设。",
     "sourceUrl": "https://flowus.cn/ithinker/share/ee799fdd-e50f-4f7f-b574-295447b5edec",
