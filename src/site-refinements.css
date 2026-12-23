@@ -116,12 +116,15 @@
 .news-page .timeline .news-row .view-count {
   font-size: 12px;
 }
+.home-visit-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 24px;
+}
 .home-visit-stat {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  margin-top: 20px;
   font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
