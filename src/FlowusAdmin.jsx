@@ -296,7 +296,7 @@ export default function FlowusAdmin({ onUpdate }) {
                           }
                         >
                           <option value="insight">观点洞察</option>
-                          <option value="research">研究与成果</option>
+                          <option value="research">研究成果</option>
                           <option value="news">中心动态</option>
                         </select>
                       </label>
