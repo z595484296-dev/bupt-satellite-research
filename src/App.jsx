@@ -91,7 +91,7 @@ export function Link({ href, children, onClick, ...props }) {
 const nav = [
   ["/", "首页"],
   ["/about", "关于中心"],
-  ["/research", "研究与成果"],
+  ["/research", "研究成果"],
   ["/insights", "观点洞察"],
   ["/news", "中心动态"],
   ["/contact", "合作交流"],
@@ -630,7 +630,7 @@ function About({ s, entries, search }) {
               我们关注的问题。
             </h2>
             <TextLink to="/research" data-reveal="fade">
-              全部研究与成果
+              全部研究成果
             </TextLink>
           </div>
           <div data-reveal="fade">
@@ -775,7 +775,7 @@ function Library({ kind, entries, s }) {
     >
       <PageTitle
         en={research ? "RESEARCH & PUBLICATIONS" : "INSIGHTS"}
-        label={research ? "研究与成果" : "观点洞察"}
+        label={research ? "研究成果" : "观点洞察"}
         title={research ? "从关键问题出发。" : "新的思考，持续发生。"}
         description={
           research ? "从商业模式到产业生态" : "理解产业变化，分享研究思考"
@@ -1138,7 +1138,7 @@ function Detail({ entry, entries, s }) {
         <ArrowLeft />
         返回
         {e.kind === "research"
-          ? "研究与成果"
+          ? "研究成果"
           : e.kind === "news"
             ? "中心动态"
             : "观点洞察"}
