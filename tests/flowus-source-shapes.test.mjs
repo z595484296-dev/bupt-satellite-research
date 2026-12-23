@@ -311,3 +311,70 @@ test("directory discovery verifies inline databases from Markdown and never foll
     service.close();
   }
 });
+
+test("research switches after a successful tagged import and keeps project periods", async (t) => {
+  const database = "12345678-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const paper = "12345678-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const project = "12345678-cccc-4ccc-8ccc-cccccccccccc";
+  const original = process.env.FLOWUS_RESEARCH_DATABASE_ID;
+  process.env.FLOWUS_RESEARCH_DATABASE_ID = database;
+  t.after(() => {
+    if (original === undefined) delete process.env.FLOWUS_RESEARCH_DATABASE_ID;
+    else process.env.FLOWUS_RESEARCH_DATABASE_ID = original;
+  });
+  const row = (id, time, tags) => ({
+    id,
+    parent: { database_id: database },
+    properties: {
+      标题: { type: "title", title: rt("示例") },
+      时间: { rich_text: rt(time) },
+      类型: { rich_text: rt(id === paper ? "论文" : "课题") },
+      版块: {
+        type: "multi_select",
+        multi_select: tags.map((name) => ({ name })),
+      },
+    },
+  });
+  let tags = ["研究中心草稿"];
+  const client = {
+    list: async (route) =>
+      route.includes(database)
+        ? [row(paper, "2026年12月", tags), row(project, "2024.9-2025.12", tags)]
+        : [],
+    call: async () => ({ markdown: "示例正文" }),
+  };
+  const service = await createFlowusService({ clientFactory: () => client });
+  t.after(() => service.close());
+  await service.configure({
+    sources: [{ type: "database", kind: "news", id: db }],
+    token: "fixture",
+    intervalMinutes: 0,
+  });
+  const run = async () => {
+    await service.run();
+    for (let n = 0; n < 200; n++) {
+      const s = await service.status();
+      if (!s.running) return s.lastRun;
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    throw new Error("timeout");
+  };
+  const visible = async () =>
+    (await import("../server/flowus-service.mjs"))
+      .publicContent(await readData("content.json"))
+      .entries.filter((e) => e.kind === "research");
+  assert.equal((await run()).published, 0);
+  assert.equal((await visible()).length, 2);
+  tags = ["其他", "研究中心"];
+  assert.equal((await run()).published, 2);
+  const entries = await visible();
+  assert.equal(entries.length, 2);
+  assert.equal(entries.find((e) => e.format === "论文").date, "2026-12");
+  const report = entries.find((e) => e.format === "课题");
+  assert.equal(report.date, "2025-12");
+  assert.equal(report.period, "2024.9-2025.12");
+  assert.equal((await run()).unchanged, 2);
+  tags = [];
+  assert.equal((await run()).withdrawn, 2);
+  assert.deepEqual(await visible(), []);
+});
