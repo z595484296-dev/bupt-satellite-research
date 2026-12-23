@@ -836,7 +836,7 @@ function Library({ kind, entries, s }) {
                   {(e.format || e.channel) && (
                     <span>{e.format || e.channel}</span>
                   )}
-                  {e.date && <time>{date(e.date)}</time>}
+                  {e.period || (e.date && <time>{date(e.date)}</time>)}
                 </div>
                 <h2 className="cg-title">
                   <SemanticTitle text={e.title} />
@@ -1146,7 +1146,7 @@ function Detail({ entry, entries, s }) {
       <div className="metadata" data-reveal="fade">
         {e.category && <span className="tag">{e.category}</span>}
         {(e.format || e.channel) && <span>{e.format || e.channel}</span>}
-        {e.date && <time dateTime={e.date}>{date(e.date)}</time>}
+        {e.period || (e.date && <time dateTime={e.date}>{date(e.date)}</time>)}
         {e.author && <span>{e.author}</span>}
       </div>
       <h1 data-reveal="title">
@@ -1221,10 +1221,10 @@ function Detail({ entry, entries, s }) {
                   <dd>{e.author}</dd>
                 </>
               )}
-              {e.date && (
+              {(e.period || e.date) && (
                 <>
-                  <dt>发布日期</dt>
-                  <dd>{date(e.date)}</dd>
+                  <dt>{e.period ? "研究时间" : "发布日期"}</dt>
+                  <dd>{e.period || date(e.date)}</dd>
                 </>
               )}
             </dl>

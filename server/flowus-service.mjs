@@ -46,6 +46,23 @@ export function pageId(value) {
   if (!uuid.test(raw)) throw error(400, "请填写有效的页面或多维表 UUID。");
   return raw;
 }
+function researchDate(raw) {
+  const month = (value) => {
+    const parts = /^(\d{4})[年./-](\d{1,2})月?$/.exec(value);
+    if (!parts || +parts[2] < 1 || +parts[2] > 12)
+      throw error(422, "请核对研究成果的起止年月。");
+    return parts[1] + "-" + parts[2].padStart(2, "0");
+  };
+  const text = raw.trim();
+  if (!text || /^\d{4}-\d{2}-\d{2}$/.test(text)) return { date: text };
+  if (/^\d{4}年?$/.test(text)) return { date: "", period: text };
+  const pair = /^(.+?)\s*[-–—至]\s*(\d{4}[年./-].+)$/.exec(text);
+  if (!pair) return { date: month(text) };
+  const date = month(pair[2]);
+  if (month(pair[1]) > date) throw error(422, "研究成果起止年月倒置。");
+  return { date, period: text };
+}
+
 export function validateConfig(raw) {
   const discoveryRoot = raw.discoveryRoot ? pageId(raw.discoveryRoot) : "";
   if (
@@ -103,6 +120,7 @@ const publicEntry = ({ flowus, ...entry }) => {
         "北京邮电大学经济管理学院卫星互联网研究中心",
       );
   }
+  if (flowus?.period) entry.period = flowus.period;
   return entry;
 };
 export const publicContent = (data) => ({
@@ -142,7 +160,19 @@ export async function createFlowusService({
     progress = "",
     lastStarted = 0;
   async function config() {
-    return readData("flowus-private.json");
+    const saved = await readData("flowus-private.json");
+    const id = process.env.FLOWUS_RESEARCH_DATABASE_ID?.trim();
+    if (!id) return saved;
+    const sources = saved.sources.filter((s) => s.kind !== "research");
+    sources.push({
+      id: pageId(id),
+      type: "database",
+      kind: "research",
+      publishField: "版块",
+      publishValue: "研究中心",
+      publishAll: false,
+    });
+    return { ...saved, ...validateConfig({ ...saved, sources }) };
   }
   const tokenOf = (c) => process.env.FLOWUS_TOKEN || c.token;
   const connected = (c) => (cliEnabled() ? cliConfigured() : !!tokenOf(c));
@@ -373,6 +403,14 @@ export async function createFlowusService({
   async function candidate(client, page, source) {
     const content = await readData("content.json"),
       existing = findEntry(content, page.id);
+    const rawDate = property(page, "发布日期") || property(page, "时间");
+    const research =
+      source.kind === "research"
+        ? {
+            ...researchDate(rawDate),
+            format: property(page, "类型"),
+          }
+        : undefined;
     const revision = randomUUID();
     let prepared;
     try {
@@ -402,11 +440,8 @@ export async function createFlowusService({
       summary: property(page, "摘要") || existing?.summary || "",
       author: property(page, "作者") || existing?.author || "",
       category: category || existing?.category || "",
-      date:
-        property(page, "发布日期") ||
-        property(page, "时间") ||
-        existing?.date ||
-        "",
+      date: rawDate ? (research?.date ?? rawDate) : existing?.date || "",
+      format: research?.format || existing?.format || "",
     });
     // Include only source-owned values in the change signature. Website cover,
     // featured flags and editorial metadata remain controlled by the website.
@@ -417,11 +452,13 @@ export async function createFlowusService({
       summary: property(page, "摘要"),
       author: property(page, "作者"),
       category,
-      date: property(page, "发布日期") || property(page, "时间"),
+      date: rawDate,
+      research,
     });
     return {
       revision,
       pageId: page.id,
+      research,
       entryId: existing?.id || "flowus-" + page.id,
       sourceKey: sourceKey(source),
       entry: { ...entry, attachments: prepared.attachments },
@@ -475,15 +512,29 @@ export async function createFlowusService({
           digest: c.digest,
           revision: c.revision,
           sourceEditedAt: c.sourceEditedAt,
+          period: c.research?.period,
         },
       };
-      return {
-        ...old,
-        version: old.version + 1,
-        entries: entry
-          ? old.entries.map((e) => (e.id === next.id ? next : e))
-          : [next, ...old.entries],
-      };
+      // Retire only the two original manual entries after a successful import.
+      const entries = old.entries.map((e) => {
+        if (e.id === next.id) return next;
+        if (
+          next.kind === "research" &&
+          source.kind === "research" &&
+          source.publishField === "版块" &&
+          source.publishValue === "研究中心" &&
+          !source.publishAll &&
+          source.type === "database" &&
+          e.kind === "research" &&
+          !e.flowus &&
+          e.status === "published" &&
+          ["satellite-business-model", "beijing-industry"].includes(e.id)
+        )
+          return { ...e, status: "draft" };
+        return e;
+      });
+      if (!entry) entries.unshift(next);
+      return { ...old, version: old.version + 1, entries };
     });
     await mutateData("flowus-state.json", (st) => ({
       ...st,
@@ -624,7 +675,7 @@ export async function createFlowusService({
                 ],
               }));
               if (c.autoPublish && !next.issues.length) {
-                await publish(next, { verify: false });
+                await publish(next, { verify: false, source });
                 report.published++;
               } else report.pending++;
             } catch (e) {
