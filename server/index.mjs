@@ -11,6 +11,7 @@ import {
 } from "node:crypto";
 import Busboy from "busboy";
 import { createFlowusService, publicContent } from "./flowus-service.mjs";
+import { createAnalytics } from "./analytics.mjs";
 import { syncMediaPattern, isImage } from "./flowus-content.mjs";
 import { createSitesMirror } from "./sites-mirror.mjs";
 import {
@@ -28,6 +29,8 @@ const runtimeDir = path.resolve(process.env.RUNTIME_DIR || ".runtime");
 const sessions = new Map(),
   limits = new Map();
 await initStorage();
+const analytics = createAnalytics({ dataDir, readData });
+await analytics.init();
 const flowus = await createFlowusService();
 const sitesMirror = createSitesMirror({
   flowusBusy: async () => (await flowus.status()).running,
@@ -77,17 +80,18 @@ const readBody = async (req) => {
     throw error(400, "无法读取请求内容。");
   }
 };
-function rate(req, key, max, windowMs = 60000) {
+function clientIp(req) {
   const peer = req.socket.remoteAddress;
   const forwarded = req.headers["x-real-ip"];
   const trusted =
     process.env.TRUST_LOOPBACK_PROXY === "true" &&
     ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer);
-  const id =
-    key +
-    (trusted && typeof forwarded === "string" && isIP(forwarded)
-      ? forwarded
-      : peer);
+  return trusted && typeof forwarded === "string" && isIP(forwarded)
+    ? forwarded
+    : peer;
+}
+function rate(req, key, max, windowMs = 60000) {
+  const id = key + clientIp(req);
   const now = Date.now();
   const item = limits.get(id) || { count: 0, until: now + windowMs };
   if (item.until < now) {
@@ -199,8 +203,27 @@ async function api(req, res, url) {
   originCheck(req);
   const p = url.pathname;
   if (p === "/api/content" && req.method === "GET") {
-    const data = await readData("content.json");
-    return send(res, 200, publicContent(data));
+    const data = publicContent(await readData("content.json"));
+    const counts = analytics.publicEntryViews();
+    return send(res, 200, {
+      ...data,
+      metrics: { siteViews: analytics.publicSiteViews() },
+      entries: data.entries.map((e) => ({ ...e, views: counts[e.id] || 0 })),
+    });
+  }
+  if (p === "/api/metrics/event" && req.method === "POST") {
+    rate(req, "metrics", 120, 60000);
+    const b = await readBody(req);
+    const result = await analytics.record({
+      type: b?.type,
+      path: b?.path,
+      entryId: b?.entryId,
+      referrer: b?.referrer,
+      ip: clientIp(req),
+      userAgent: String(req.headers["user-agent"] || ""),
+      host: String(req.headers.host || ""),
+    });
+    return send(res, 200, result);
   }
   if (p === "/api/inquiries" && req.method === "POST") {
     rate(req, "inquiry", 5, 600000);
@@ -398,6 +421,23 @@ async function api(req, res, url) {
         items.map((i) => (i.id === b.id ? { ...i, status: b.status } : i)),
       );
       return send(res, 200, result);
+    }
+    if (p === "/api/admin/analytics" && req.method === "GET")
+      return send(
+        res,
+        200,
+        analytics.summary(await readData("content.json")),
+      );
+    if (p === "/api/admin/analytics/export" && req.method === "GET") {
+      res.setHeader(
+        "Content-Disposition",
+        'attachment; filename="center-analytics.json"',
+      );
+      return send(
+        res,
+        200,
+        analytics.summary(await readData("content.json")),
+      );
     }
     if (p === "/api/admin/export" && req.method === "GET") {
       res.setHeader(

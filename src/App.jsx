@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   Circle,
   ArrowUpRight,
+  Eye,
 } from "@phosphor-icons/react";
 import {
   usePageMotion,
@@ -112,11 +113,32 @@ function TextLink({ to, children, ...props }) {
 function Label({ children }) {
   return <h2 className="section-label">{children}</h2>;
 }
-function ReadingLink({ entry, spaceUrl, children, ...props }) {
+let metricReporter = null;
+function ViewCount({ views }) {
+  if (typeof views !== "number") return null;
+  return (
+    <span className="view-count" aria-label={`阅读量 ${views}`}>
+      <Eye size={14} aria-hidden="true" />
+      <span>阅读 {views}</span>
+    </span>
+  );
+}
+function ReadingLink({ entry, spaceUrl, children, onClick, ...props }) {
   const target = readingTarget(entry, spaceUrl);
   return (
     <Link
       href={target.href}
+      onClick={(e) => {
+        onClick?.(e);
+        if (target.external && !e.defaultPrevented && e.button === 0) {
+          metricReporter?.({
+            type: "entry_click",
+            path: entryPath(entry),
+            entryId: entry.id,
+            referrer: document.referrer || "",
+          });
+        }
+      }}
       {...props}
       {...(target.external
         ? { target: "_blank", rel: "noreferrer", title: "在新窗口打开" }
@@ -345,11 +367,14 @@ function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
                   />
                 )}
                 <div className="direction-card-copy cg">
-                  <p className="result-kind cg-meta">
-                    {entry.kind === "research"
-                      ? entry.format || "研究介绍"
-                      : "相关观点"}
-                  </p>
+                  <div className="direction-meta cg-meta">
+                    <p className="result-kind">
+                      {entry.kind === "research"
+                        ? entry.format || "研究介绍"
+                        : "相关观点"}
+                    </p>
+                    <ViewCount views={entry.views} />
+                  </div>
                   <h4 className="cg-title">
                     <ReadingLink entry={entry} spaceUrl={s.sourceUrl}>
                       <SemanticTitle text={entry.title} />
@@ -422,7 +447,7 @@ function SemanticTitle({ text }) {
     </span>
   ));
 }
-function Home({ s, entries, search }) {
+function Home({ s, entries, search, siteViews }) {
   const insights = entries
     .filter((entry) => entry.kind === "insight")
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
@@ -443,6 +468,16 @@ function Home({ s, entries, search }) {
               认识中心
             </Link>
           </div>
+          {typeof siteViews === "number" && (
+            <div
+              className="home-visit-stat"
+              data-intro-item
+              aria-label={`网站累计访问 ${siteViews} 次`}
+            >
+              <Eye size={15} aria-hidden="true" />
+              <span>网站累计访问 {siteViews} 次</span>
+            </div>
+          )}
         </div>
         <SatelliteHero />
       </section>
@@ -493,6 +528,7 @@ function Home({ s, entries, search }) {
                   {entry.date && (
                     <time dateTime={entry.date}>{date(entry.date)}</time>
                   )}
+                  <ViewCount views={entry.views} />
                 </div>
                 <h3 className="cg-title">
                   <ReadingLink entry={entry} spaceUrl={s.sourceUrl}>
@@ -897,6 +933,7 @@ function Library({ kind, entries, s }) {
                     <span>{e.format || e.channel}</span>
                   )}
                   {e.period || (e.date && <time>{date(e.date)}</time>)}
+                  <ViewCount views={e.views} />
                 </div>
                 <h2 className="cg-title">
                   <SemanticTitle text={e.title} />
@@ -1086,9 +1123,10 @@ function News({ entries }) {
                       : ""}
                   </time>
                   <div className="cg">
-                    {e.category && (
-                      <span className="tag cg-meta">{e.category}</span>
-                    )}
+                    <div className="news-meta cg-meta">
+                      {e.category && <span className="tag">{e.category}</span>}
+                      <ViewCount views={e.views} />
+                    </div>
                     <h3 className="cg-title">
                       <SemanticTitle text={e.title} />
                     </h3>
@@ -1218,6 +1256,7 @@ function Detail({ entry, entries, s }) {
         {(e.format || e.channel) && <span>{e.format || e.channel}</span>}
         {e.period || (e.date && <time dateTime={e.date}>{date(e.date)}</time>)}
         {e.author && <span>{e.author}</span>}
+        <ViewCount views={e.views} />
       </div>
       <h1 data-reveal="title">
         <SemanticTitle text={e.title} />
@@ -1251,7 +1290,18 @@ function Detail({ entry, entries, s }) {
           )}
           <div className="detail-actions">
             {e.attachment && (
-              <a className="button" href={e.attachment} download>
+              <a
+                className="button"
+                href={e.attachment}
+                download
+                onClick={() =>
+                  metricReporter?.({
+                    type: "download",
+                    path: location.pathname,
+                    entryId: e.id,
+                  })
+                }
+              >
                 <Download />
                 下载 PDF
               </a>
@@ -1295,6 +1345,12 @@ function Detail({ entry, entries, s }) {
                 <>
                   <dt>{e.period ? "研究时间" : "发布日期"}</dt>
                   <dd>{e.period || date(e.date)}</dd>
+                </>
+              )}
+              {typeof e.views === "number" && (
+                <>
+                  <dt>阅读量</dt>
+                  <dd>{e.views}</dd>
                 </>
               )}
             </dl>
@@ -1606,15 +1662,73 @@ export function App() {
     [data, setData] = useState(null),
     [error, setError] = useState("");
   const mainRef = useRef(null);
+  const lastTrackedRef = useRef({ path: "", at: 0 });
   usePageMotion(
     mainRef,
     path + search,
     Boolean(data) && !path.startsWith("/admin"),
   );
+  const updateEntryViews = (entryId, views) => {
+    setData((old) => {
+      if (!old) return old;
+      const target = old.entries.find((e) => e.id === entryId);
+      if (!target || target.views === views) return old;
+      return {
+        ...old,
+        entries: old.entries.map((e) =>
+          e.id === entryId ? { ...e, views } : e,
+        ),
+      };
+    });
+  };
+  const sendMetric = (payload) => {
+    if (hostedMirror) return;
+    fetch("/api/metrics/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!json) return;
+        if (typeof json.views === "number" && json.entryId)
+          updateEntryViews(json.entryId, json.views);
+        if (typeof json.siteViews === "number")
+          setData((old) =>
+            !old || old.metrics?.siteViews === json.siteViews
+              ? old
+              : {
+                  ...old,
+                  metrics: { ...old.metrics, siteViews: json.siteViews },
+                },
+          );
+      })
+      .catch(() => {});
+  };
+  useEffect(() => {
+    metricReporter = sendMetric;
+    return () => {
+      if (metricReporter === sendMetric) metricReporter = null;
+    };
+  });
   const refresh = () =>
     request("/api/content")
       .then((next) => {
-        setData((old) => (old?.version === next.version ? old : next));
+        setData((old) => {
+          if (
+            old?.version === next.version &&
+            old.metrics?.siteViews === next.metrics?.siteViews &&
+            old.entries.length === next.entries.length &&
+            old.entries.every(
+              (e, i) =>
+                e.id === next.entries[i]?.id &&
+                e.views === next.entries[i]?.views,
+            )
+          )
+            return old;
+          return next;
+        });
         setError("");
       })
       .catch((e) => setError(e.message));
@@ -1654,6 +1768,17 @@ export function App() {
     });
     return () => cancelAnimationFrame(frame);
   }, [path, search, Boolean(data)]);
+  useEffect(() => {
+    if (hostedMirror || !data || path.startsWith("/admin")) return;
+    const now = Date.now();
+    if (
+      lastTrackedRef.current.path === path &&
+      now - lastTrackedRef.current.at < 1500
+    )
+      return;
+    lastTrackedRef.current = { path, at: now };
+    sendMetric({ type: "pageview", path, referrer: document.referrer || "" });
+  }, [path, Boolean(data)]);
   useEffect(() => {
     const centerName =
       (data?.settings.affiliation || "北京邮电大学经济管理学院") +
@@ -1697,7 +1822,13 @@ export function App() {
     entries = data.entries;
   let page =
     path === "/" ? (
-      <Home key={search} s={s} entries={entries} search={search} />
+      <Home
+        key={search}
+        s={s}
+        entries={entries}
+        search={search}
+        siteViews={data.metrics?.siteViews}
+      />
     ) : path === "/about" ? (
       <About key={search} s={s} entries={entries} search={search} />
     ) : path === "/research" ? (

@@ -88,6 +88,8 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
     for (const p of [
       "/api/admin/content",
       "/api/admin/inquiries",
+      "/api/admin/analytics",
+      "/api/admin/analytics/export",
       "/api/admin/export",
       "/api/admin/flowus",
       "/api/admin/flowus/media/unknown/file.png",
@@ -95,6 +97,7 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
       assert.equal((await call(p)).status, 401);
     for (const p of [
       "/data/admin.json",
+      "/data/analytics.json",
       "/.runtime/admin-credentials.txt",
       "/server/index.mjs",
       "/@fs/C:/secret",
@@ -408,6 +411,82 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
     },
   );
   await t.test(
+    "analytics tracks public entry views privately and persists across restart",
+    async () => {
+      assert.equal(
+        (
+          await call("/api/metrics/event", {
+            method: "POST",
+            origin: "https://elsewhere.test",
+            body: { type: "pageview", path: "/research/" + entry.id },
+          })
+        ).status,
+        403,
+      );
+      const r = await call("/api/metrics/event", {
+        method: "POST",
+        body: {
+          type: "pageview",
+          path: "/research/" + entry.id,
+          referrer: "https://mp.weixin.qq.com/s/test",
+        },
+      });
+      assert.equal(r.status, 200);
+      const recorded = await r.json();
+      assert.equal(recorded.counted, true);
+      assert.equal(recorded.entryId, entry.id);
+      assert.equal(recorded.views, 1);
+
+      const contentRes = await (await call("/api/content")).json();
+      assert.equal(contentRes.metrics.siteViews, 1);
+      assert.equal(
+        contentRes.entries.find((e) => e.id === entry.id).views,
+        1,
+      );
+
+      await stop();
+      await start();
+      const afterRestart = await (await call("/api/content")).json();
+      assert.equal(afterRestart.metrics.siteViews, 1);
+      assert.equal(
+        afterRestart.entries.find((e) => e.id === entry.id).views,
+        1,
+      );
+
+      const login = await call("/api/admin/login", {
+        method: "POST",
+        body: { username: "admin", password },
+      });
+      cookie = login.headers.get("set-cookie").split(";")[0];
+
+      const statsRes = await call("/api/admin/analytics", { auth: true });
+      assert.equal(statsRes.status, 200);
+      const statsText = await statsRes.text();
+      assert.ok(!statsText.includes("salt"));
+      const stats = JSON.parse(statsText);
+      assert.equal(stats.totals.views, 1);
+      assert.equal(stats.totals.entryViews, 1);
+      assert.equal(
+        stats.topEntries.find((e) => e.id === entry.id).views,
+        1,
+      );
+      assert.ok(stats.topPages.some((p) => p.path === "/research/" + entry.id));
+      assert.ok(
+        stats.referrers.some((ref) => ref.source === "mp.weixin.qq.com"),
+      );
+      assert.ok(stats.devices.length >= 1);
+
+      const exportRes = await call("/api/admin/analytics/export", {
+        auth: true,
+      });
+      assert.equal(exportRes.status, 200);
+      assert.match(
+        exportRes.headers.get("content-disposition"),
+        /center-analytics\.json/,
+      );
+    },
+  );
+  await t.test(
     "trusted proxy rate limits separate visitors and ignore untrusted spoofing",
     async () => {
       await stop();
@@ -484,6 +563,7 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
     await start(false);
     for (const p of [
       "/data/admin.json",
+      "/data/analytics.json",
       "/.runtime/admin-credentials.txt",
       "/server/index.mjs",
       "/@fs/" + path.join(root, "data", "admin.json").replaceAll("\\", "/"),
