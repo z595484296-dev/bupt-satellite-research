@@ -46,6 +46,13 @@ export function pageId(value) {
   if (!uuid.test(raw)) throw error(400, "请填写有效的页面或多维表 UUID。");
   return raw;
 }
+function researchSequence(page) {
+  const field = page.properties?.["序号"];
+  const raw = String(field?.number ?? property(page, "序号")).trim();
+  return /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))
+    ? Number(raw)
+    : undefined;
+}
 function researchDate(raw) {
   const month = (value) => {
     const parts = /^(\d{4})[年./-](\d{1,2})月?$/.exec(value);
@@ -120,6 +127,7 @@ const publicEntry = ({ flowus, ...entry }) => {
         "北京邮电大学经济管理学院卫星互联网研究中心",
       );
   }
+  if (flowus?.sequence != null) entry.sequence = flowus.sequence;
   if (flowus?.period) entry.period = flowus.period;
   return entry;
 };
@@ -408,6 +416,7 @@ export async function createFlowusService({
       source.kind === "research"
         ? {
             ...researchDate(rawDate),
+            sequence: researchSequence(page),
             format: property(page, "类型"),
           }
         : undefined;
@@ -513,6 +522,7 @@ export async function createFlowusService({
           revision: c.revision,
           sourceEditedAt: c.sourceEditedAt,
           period: c.research?.period,
+          sequence: c.research?.sequence,
         },
       };
       // Retire only the two original manual entries after a successful import.

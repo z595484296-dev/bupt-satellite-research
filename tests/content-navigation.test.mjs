@@ -177,3 +177,10 @@ test("news archive groups recent years first without mutating CMS order", () => 
   );
   assert.equal(entries[0].id, "a");
 });
+
+test("research uses descending numeric sequence, then date, missing numbers last", () => {
+  const entries = [undefined, 9, 14, 14, 15].map((sequence, id) => ({
+    kind: "research", sequence, id, date: ["2030", "2029", "2024", "2025", "2020"][id],
+  }));
+  assert.deepEqual(newestEntries(entries, "research").map(e => e.id), [4, 3, 2, 1, 0]);
+});

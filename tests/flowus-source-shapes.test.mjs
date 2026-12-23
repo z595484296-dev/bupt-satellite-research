@@ -322,11 +322,13 @@ test("research switches after a successful tagged import and keeps project perio
     if (original === undefined) delete process.env.FLOWUS_RESEARCH_DATABASE_ID;
     else process.env.FLOWUS_RESEARCH_DATABASE_ID = original;
   });
+  let sequence = "15";
   const row = (id, time, tags) => ({
     id,
     parent: { database_id: database },
     properties: {
       标题: { type: "title", title: rt("示例") },
+      序号: { rich_text: rt(id === paper ? sequence : "14") },
       时间: { rich_text: rt(time) },
       类型: { rich_text: rt(id === paper ? "论文" : "课题") },
       版块: {
@@ -374,6 +376,10 @@ test("research switches after a successful tagged import and keeps project perio
   assert.equal(report.date, "2025-12");
   assert.equal(report.period, "2024.9-2025.12");
   assert.equal((await run()).unchanged, 2);
+  assert.equal(report.sequence, 14);
+  sequence = "9";
+  assert.equal((await run()).published, 1);
+  assert.equal((await visible()).find((e) => e.format === "论文").sequence, 9);
   tags = [];
   assert.equal((await run()).withdrawn, 2);
   assert.deepEqual(await visible(), []);
