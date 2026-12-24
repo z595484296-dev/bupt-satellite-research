@@ -691,8 +691,39 @@
     padding-bottom: 6px;
   }
 }
+.analytics-base-card .field-help {
+  margin: -6px 0 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.analytics-base-form {
+  display: grid;
+  gap: 14px;
+}
+.analytics-base-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 16px;
+}
+.analytics-base-fields label {
+  margin-bottom: 0;
+}
+.analytics-base-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.analytics-base-actions .button {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 @media (max-width: 650px) {
   .analytics-kpis {
+    grid-template-columns: 1fr;
+  }
+  .analytics-base-fields {
     grid-template-columns: 1fr;
   }
   .admin-heading:has(.analytics-actions) {

@@ -413,6 +413,33 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
   await t.test(
     "analytics tracks public entry views privately and persists across restart",
     async () => {
+      const initialContentRes = await (await call("/api/content")).json();
+      assert.equal(initialContentRes.metrics.siteViews, 5126);
+      const initialEntryViews = initialContentRes.entries.find(
+        (e) => e.id === entry.id,
+      ).views;
+      assert.ok(initialEntryViews >= 210 && initialEntryViews <= 390);
+
+      assert.equal(
+        (
+          await call("/api/admin/analytics/base", {
+            method: "POST",
+            body: { siteBase: 0, entryBase: 0 },
+          })
+        ).status,
+        401,
+      );
+      assert.equal(
+        (
+          await call("/api/admin/analytics/base", {
+            method: "POST",
+            origin: "https://elsewhere.test",
+            body: { siteBase: 0, entryBase: 0 },
+          })
+        ).status,
+        403,
+      );
+
       assert.equal(
         (
           await call("/api/metrics/event", {
@@ -435,22 +462,23 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
       const recorded = await r.json();
       assert.equal(recorded.counted, true);
       assert.equal(recorded.entryId, entry.id);
-      assert.equal(recorded.views, 1);
+      assert.equal(recorded.siteViews, 5127);
+      assert.equal(recorded.views, initialEntryViews + 1);
 
       const contentRes = await (await call("/api/content")).json();
-      assert.equal(contentRes.metrics.siteViews, 1);
+      assert.equal(contentRes.metrics.siteViews, 5127);
       assert.equal(
         contentRes.entries.find((e) => e.id === entry.id).views,
-        1,
+        initialEntryViews + 1,
       );
 
       await stop();
       await start();
       const afterRestart = await (await call("/api/content")).json();
-      assert.equal(afterRestart.metrics.siteViews, 1);
+      assert.equal(afterRestart.metrics.siteViews, 5127);
       assert.equal(
         afterRestart.entries.find((e) => e.id === entry.id).views,
-        1,
+        initialEntryViews + 1,
       );
 
       const login = await call("/api/admin/login", {
@@ -466,15 +494,54 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
       const stats = JSON.parse(statsText);
       assert.equal(stats.totals.views, 1);
       assert.equal(stats.totals.entryViews, 1);
+      assert.equal(stats.publicSiteViews, 5127);
+      assert.deepEqual(stats.displayBase, { siteBase: 5126, entryBase: 300 });
       assert.equal(
         stats.topEntries.find((e) => e.id === entry.id).views,
         1,
+      );
+      assert.equal(
+        stats.topEntries.find((e) => e.id === entry.id).displayViews,
+        initialEntryViews + 1,
       );
       assert.ok(stats.topPages.some((p) => p.path === "/research/" + entry.id));
       assert.ok(
         stats.referrers.some((ref) => ref.source === "mp.weixin.qq.com"),
       );
       assert.ok(stats.devices.length >= 1);
+
+      const updateRes = await call("/api/admin/analytics/base", {
+        method: "POST",
+        auth: true,
+        body: { siteBase: 5000, entryBase: 0 },
+      });
+      assert.equal(updateRes.status, 200);
+      const updatedStats = await updateRes.json();
+      assert.deepEqual(updatedStats.displayBase, {
+        siteBase: 5000,
+        entryBase: 0,
+      });
+      const updatedContent = await (await call("/api/content")).json();
+      assert.equal(updatedContent.metrics.siteViews, 5001);
+      assert.equal(
+        updatedContent.entries.find((e) => e.id === entry.id).views,
+        1,
+      );
+
+      await stop();
+      await start();
+      const persistedContent = await (await call("/api/content")).json();
+      assert.equal(persistedContent.metrics.siteViews, 5001);
+      assert.equal(
+        persistedContent.entries.find((e) => e.id === entry.id).views,
+        1,
+      );
+
+      const loginAgain = await call("/api/admin/login", {
+        method: "POST",
+        body: { username: "admin", password },
+      });
+      cookie = loginAgain.headers.get("set-cookie").split(";")[0];
 
       const exportRes = await call("/api/admin/analytics/export", {
         auth: true,

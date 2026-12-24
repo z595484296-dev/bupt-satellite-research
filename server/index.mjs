@@ -204,11 +204,13 @@ async function api(req, res, url) {
   const p = url.pathname;
   if (p === "/api/content" && req.method === "GET") {
     const data = publicContent(await readData("content.json"));
-    const counts = analytics.publicEntryViews();
     return send(res, 200, {
       ...data,
       metrics: { siteViews: analytics.publicSiteViews() },
-      entries: data.entries.map((e) => ({ ...e, views: counts[e.id] || 0 })),
+      entries: data.entries.map((e) => ({
+        ...e,
+        views: analytics.publicEntryView(e.id),
+      })),
     });
   }
   if (p === "/api/metrics/event" && req.method === "POST") {
@@ -428,6 +430,19 @@ async function api(req, res, url) {
         200,
         analytics.summary(await readData("content.json")),
       );
+    if (p === "/api/admin/analytics/base" && req.method === "POST") {
+      const b = await readBody(req);
+      await analytics.updateDisplayBase({
+        siteBase: b?.siteBase,
+        entryBase: b?.entryBase,
+        reseed: b?.reseed === true,
+      });
+      return send(
+        res,
+        200,
+        analytics.summary(await readData("content.json")),
+      );
+    }
     if (p === "/api/admin/analytics/export" && req.method === "GET") {
       res.setHeader(
         "Content-Disposition",
