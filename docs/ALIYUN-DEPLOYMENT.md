@@ -42,7 +42,9 @@ readlink -f /opt/satellite-center/current
 curl --fail http://127.0.0.1:3000/api/content >/dev/null
 ```
 
-每日北京时间 03:20 附近生成私有备份，保存于 `/var/backups/satellite-center`，保留约 14 天。备份包括业务数据和私有配置；这属于同机恢复备份，不能替代异地备份。首次迁移包也保存在服务器 root 私有目录。恢复业务数据时应先停止网站，恢复后确认属主为 `satellite-center`，避免两个进程同时写同一数据目录。
+每日北京时间 03:20 至 03:30 生成私有备份，保存于 `/var/backups/satellite-center`，保留约 14 天。先在受限目录生成未压缩的临时归档，再压缩并检查 gzip、tar 结构及关键文件。读取冲突最多重试 3 次，其他错误直接报错。运行时需为临时归档和压缩包预留空间。检查 `systemctl show satellite-center-backup.service -p Result` 和最新文件时间。需要补备份时执行 `sudo systemctl start satellite-center-backup.service`。
+
+备份包括业务数据和私有配置；这属于同机恢复备份，不能替代异地备份。首次迁移包也保存在服务器 root 私有目录。恢复业务数据时应先停止网站，恢复后确认属主为 `satellite-center`，避免两个进程同时写同一数据目录。
 
 `deploy/aliyun/` 内的 systemd、Nginx 和部署脚本是服务器运维配置。普通 CI 发布只更新应用；更改这些运维配置需要由服务器管理员单独审核和安装。
 
