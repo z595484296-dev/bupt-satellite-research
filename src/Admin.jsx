@@ -498,6 +498,17 @@ export default function Admin({ onUpdate }) {
                   setAnalytics(await request("/api/admin/analytics")),
                 )
               }
+              onSaveBase={(payload) =>
+                action(async () => {
+                  const next = await request("/api/admin/analytics/base", {
+                    method: "POST",
+                    body: JSON.stringify(payload),
+                  });
+                  setAnalytics(next);
+                  setMessage("前台展示基数已更新，后台真实统计不受影响。");
+                  onUpdate();
+                })
+              }
             />
           ) : tab === "FlowUs 同步" ? (
             <FlowusAdmin
@@ -665,7 +676,15 @@ export default function Admin({ onUpdate }) {
     </div>
   );
 }
-function AnalyticsPanel({ analytics, busy, onRefresh }) {
+function AnalyticsPanel({ analytics, busy, onRefresh, onSaveBase }) {
+  const [siteBase, setSiteBase] = useState("0");
+  const [entryBase, setEntryBase] = useState("0");
+  useEffect(() => {
+    if (analytics?.displayBase) {
+      setSiteBase(String(analytics.displayBase.siteBase));
+      setEntryBase(String(analytics.displayBase.entryBase));
+    }
+  }, [analytics?.displayBase?.siteBase, analytics?.displayBase?.entryBase]);
   const deviceLabels = {
     desktop: "桌面端",
     mobile: "手机",
@@ -744,6 +763,80 @@ function AnalyticsPanel({ analytics, busy, onRefresh }) {
             ))}
           </div>
 
+          <section className="analytics-section analytics-base-card">
+            <h2>前台展示基数设置</h2>
+            <p className="field-help">
+              当前前台首页显示：<strong>{analytics.publicSiteViews}</strong>
+              （真实 {analytics.totals.views} + 基数{" "}
+              {analytics.displayBase.siteBase}
+              ）；文章按 ID 稳定随机浮动 ±30%（设为 0 则仅显示真实值）。
+            </p>
+            <form
+              className="analytics-base-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSaveBase({
+                  siteBase: Number(siteBase),
+                  entryBase: Number(entryBase),
+                });
+              }}
+            >
+              <div className="analytics-base-fields">
+                <label>
+                  首页访问基数
+                  <input
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    step={1}
+                    required
+                    value={siteBase}
+                    onChange={(e) => setSiteBase(e.target.value)}
+                  />
+                </label>
+                <label>
+                  文章平均阅读基数
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000000}
+                    step={1}
+                    required
+                    value={entryBase}
+                    onChange={(e) => setEntryBase(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="analytics-base-actions">
+                <button className="button" type="submit" disabled={busy}>
+                  保存基数设置
+                </button>
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    onSaveBase({
+                      siteBase: Number(siteBase),
+                      entryBase: Number(entryBase),
+                      reseed: true,
+                    })
+                  }
+                >
+                  重新随机文章分布
+                </button>
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onSaveBase({ siteBase: 0, entryBase: 0 })}
+                >
+                  归零（仅显示真实值）
+                </button>
+              </div>
+            </form>
+          </section>
+
           <section className="analytics-section">
             <h2>近 14 天浏览趋势</h2>
             <div className="analytics-bars" role="list" aria-label="近 14 天浏览趋势">
@@ -778,7 +871,8 @@ function AnalyticsPanel({ analytics, busy, onRefresh }) {
                       <th>标题</th>
                       <th>栏目</th>
                       <th>状态</th>
-                      <th>阅读量</th>
+                      <th>真实阅读</th>
+                      <th>前台显示</th>
                       <th>下载量</th>
                       <th>最近访问</th>
                     </tr>
@@ -794,6 +888,7 @@ function AnalyticsPanel({ analytics, busy, onRefresh }) {
                           </span>
                         </td>
                         <td className="num">{item.views}</td>
+                        <td className="num">{item.displayViews ?? item.views}</td>
                         <td className="num">{item.downloads}</td>
                         <td>
                           {item.lastViewedAt

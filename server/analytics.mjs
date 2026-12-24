@@ -1,7 +1,15 @@
 import { readFile } from "node:fs/promises";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import path from "node:path";
 import { atomicWriteJson } from "./atomic-file.mjs";
+
+const DEFAULT_DISPLAY_BASE = {
+  siteBase: 5126,
+  entryBase: 300,
+  seed: "satnet-base-v1",
+};
+const MAX_SITE_BASE = 10_000_000;
+const MAX_ENTRY_BASE = 1_000_000;
 
 const BOT_PATTERN =
   /(?:bot|spider|crawl|slurp|mediapartners|facebookexternalhit|bingpreview|ahrefs|semrush|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|lighthouse|pagespeed|curl\/|wget\/|python-requests|go-http-client)/i;
@@ -97,10 +105,23 @@ export function extractEntryIdFromPath(pathname = "") {
   }
 }
 
+export function computeEntryBaseOffset(entryId, displayBase) {
+  const entryBase = Number(displayBase?.entryBase) || 0;
+  if (!entryId || entryBase <= 0) return 0;
+  const seed = String(displayBase?.seed || DEFAULT_DISPLAY_BASE.seed);
+  const hashInt = createHash("sha256")
+    .update(`${seed}|${entryId}`)
+    .digest()
+    .readUInt32BE(0);
+  const spread = Math.round(entryBase * 0.3);
+  return Math.max(0, entryBase - spread + (hashInt % (spread * 2 + 1)));
+}
+
 function emptyState() {
   return {
     version: 1,
     salt: randomBytes(16).toString("hex"),
+    displayBase: { ...DEFAULT_DISPLAY_BASE },
     totals: { views: 0, entryViews: 0, downloads: 0 },
     entries: {},
     pages: {},
@@ -112,6 +133,30 @@ function emptyState() {
   };
 }
 
+function normalizeDisplayBase(raw) {
+  const rawSite = raw?.siteBase;
+  const rawEntry = raw?.entryBase;
+  const siteBase =
+    typeof rawSite === "number" &&
+    Number.isInteger(rawSite) &&
+    rawSite >= 0 &&
+    rawSite <= MAX_SITE_BASE
+      ? rawSite
+      : DEFAULT_DISPLAY_BASE.siteBase;
+  const entryBase =
+    typeof rawEntry === "number" &&
+    Number.isInteger(rawEntry) &&
+    rawEntry >= 0 &&
+    rawEntry <= MAX_ENTRY_BASE
+      ? rawEntry
+      : DEFAULT_DISPLAY_BASE.entryBase;
+  const seed =
+    typeof raw?.seed === "string" && raw.seed.trim().length >= 4
+      ? raw.seed.trim().slice(0, 64)
+      : DEFAULT_DISPLAY_BASE.seed;
+  return { siteBase, entryBase, seed };
+}
+
 function normalizeState(raw) {
   const base = emptyState();
   if (!raw || typeof raw !== "object") return base;
@@ -121,6 +166,7 @@ function normalizeState(raw) {
       typeof raw.salt === "string" && raw.salt.length >= 16
         ? raw.salt
         : base.salt,
+    displayBase: normalizeDisplayBase(raw.displayBase),
     totals: {
       views: Number(raw.totals?.views) || 0,
       entryViews: Number(raw.totals?.entryViews) || 0,
@@ -304,11 +350,16 @@ export function createAnalytics({ dataDir, readData, dedupWindowMs = 5000 }) {
           return {
             ok: true,
             counted: false,
-            siteViews: Number(state.totals.views) || 0,
+            siteViews:
+              state.displayBase.siteBase + (Number(state.totals.views) || 0),
             ...(publishedEntry
               ? {
                   entryId: publishedEntry.id,
-                  views: state.entries[publishedEntry.id]?.views || 0,
+                  views:
+                    computeEntryBaseOffset(
+                      publishedEntry.id,
+                      state.displayBase,
+                    ) + (Number(state.entries[publishedEntry.id]?.views) || 0),
                 }
               : {}),
           };
@@ -362,11 +413,14 @@ export function createAnalytics({ dataDir, readData, dedupWindowMs = 5000 }) {
         return {
           ok: true,
           counted: true,
-          siteViews: Number(state.totals.views) || 0,
+          siteViews:
+            state.displayBase.siteBase + (Number(state.totals.views) || 0),
           ...(publishedEntry
             ? {
                 entryId: publishedEntry.id,
-                views: state.entries[publishedEntry.id]?.views || 0,
+                views:
+                  computeEntryBaseOffset(publishedEntry.id, state.displayBase) +
+                  (Number(state.entries[publishedEntry.id]?.views) || 0),
               }
             : {}),
         };
@@ -374,7 +428,14 @@ export function createAnalytics({ dataDir, readData, dedupWindowMs = 5000 }) {
     },
 
     publicSiteViews() {
-      return Number(state.totals.views) || 0;
+      return state.displayBase.siteBase + (Number(state.totals.views) || 0);
+    },
+
+    publicEntryView(entryId) {
+      return (
+        computeEntryBaseOffset(entryId, state.displayBase) +
+        (Number(state.entries[entryId]?.views) || 0)
+      );
     },
 
     publicEntryViews() {
@@ -383,6 +444,40 @@ export function createAnalytics({ dataDir, readData, dedupWindowMs = 5000 }) {
         counts[id] = Number(info?.views) || 0;
       }
       return counts;
+    },
+
+    async updateDisplayBase({ siteBase, entryBase, reseed = false } = {}) {
+      const sBase = Number(siteBase);
+      const eBase = Number(entryBase);
+      if (
+        !Number.isInteger(sBase) ||
+        sBase < 0 ||
+        sBase > MAX_SITE_BASE ||
+        !Number.isInteger(eBase) ||
+        eBase < 0 ||
+        eBase > MAX_ENTRY_BASE
+      ) {
+        throw Object.assign(
+          new Error(
+            `基数须为合法整数：首页 0–${MAX_SITE_BASE}，文章 0–${MAX_ENTRY_BASE}。`,
+          ),
+          { status: 400 },
+        );
+      }
+      return enqueue(async () => {
+        state.displayBase = {
+          siteBase: sBase,
+          entryBase: eBase,
+          seed: reseed
+            ? randomBytes(6).toString("hex")
+            : state.displayBase.seed,
+        };
+        await atomicWriteJson(filePath, state);
+        return {
+          siteBase: state.displayBase.siteBase,
+          entryBase: state.displayBase.entryBase,
+        };
+      });
     },
 
     summary(content, now = new Date()) {
@@ -428,24 +523,30 @@ export function createAnalytics({ dataDir, readData, dedupWindowMs = 5000 }) {
       const byId = new Map();
       for (const entry of content?.entries || []) {
         const stats = state.entries[entry.id];
+        const realViews = Number(stats?.views) || 0;
         byId.set(entry.id, {
           id: entry.id,
           title: entry.title || entry.id,
           kind: entry.kind || "",
           status: entry.status || "published",
-          views: Number(stats?.views) || 0,
+          views: realViews,
+          displayViews:
+            computeEntryBaseOffset(entry.id, state.displayBase) + realViews,
           downloads: Number(stats?.downloads) || 0,
           lastViewedAt: stats?.lastViewedAt || "",
         });
       }
       for (const [id, stats] of Object.entries(state.entries)) {
         if (!byId.has(id)) {
+          const realViews = Number(stats?.views) || 0;
           byId.set(id, {
             id,
             title: id,
             kind: "",
             status: "removed",
-            views: Number(stats?.views) || 0,
+            views: realViews,
+            displayViews:
+              computeEntryBaseOffset(id, state.displayBase) + realViews,
             downloads: Number(stats?.downloads) || 0,
             lastViewedAt: stats?.lastViewedAt || "",
           });
@@ -470,6 +571,12 @@ export function createAnalytics({ dataDir, readData, dedupWindowMs = 5000 }) {
           entryViews: Number(state.totals.entryViews) || 0,
           downloads: Number(state.totals.downloads) || 0,
         },
+        displayBase: {
+          siteBase: state.displayBase.siteBase,
+          entryBase: state.displayBase.entryBase,
+        },
+        publicSiteViews:
+          state.displayBase.siteBase + (Number(state.totals.views) || 0),
         daily,
         topEntries,
         topPages: sortCounts(state.pages, 20, "path"),

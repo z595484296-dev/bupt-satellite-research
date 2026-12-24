@@ -9,6 +9,7 @@ import {
   parseReferrer,
   parseUserAgent,
   extractEntryIdFromPath,
+  computeEntryBaseOffset,
   createAnalytics,
 } from "../server/analytics.mjs";
 
@@ -58,6 +59,21 @@ test("analytics helpers parse UA, referrer, bots, dates, and entry IDs", () => {
   assert.equal(extractEntryIdFromPath("/news/2026-launch"), "2026-launch");
   assert.equal(extractEntryIdFromPath("/research"), "");
   assert.equal(extractEntryIdFromPath("/admin/login"), "");
+
+  assert.equal(
+    computeEntryBaseOffset("r1", { entryBase: 0, seed: "test" }),
+    0,
+  );
+  const o1 = computeEntryBaseOffset("r1", { entryBase: 300, seed: "s1" });
+  const o1Again = computeEntryBaseOffset("r1", { entryBase: 300, seed: "s1" });
+  const o2 = computeEntryBaseOffset("r2", { entryBase: 300, seed: "s1" });
+  const o3 = computeEntryBaseOffset("r1", { entryBase: 300, seed: "s2" });
+  assert.equal(o1, o1Again);
+  assert.ok(o1 >= 210 && o1 <= 390);
+  assert.ok(o2 >= 210 && o2 <= 390);
+  assert.ok(o3 >= 210 && o3 <= 390);
+  assert.notEqual(o1, o2);
+  assert.notEqual(o1, o3);
 });
 
 test("createAnalytics records views, dedups, filters bots/drafts, persists privately, and summarizes cleanly", async (t) => {
@@ -117,12 +133,20 @@ test("createAnalytics records views, dedups, filters bots/drafts, persists priva
     host: "www.satnetresearch.cn",
     now,
   });
+  const r1Base = computeEntryBaseOffset("r1", {
+    entryBase: 300,
+    seed: "satnet-base-v1",
+  });
+  const i1Base = computeEntryBaseOffset("i1", {
+    entryBase: 300,
+    seed: "satnet-base-v1",
+  });
   assert.deepEqual(first, {
     ok: true,
     counted: true,
-    siteViews: 1,
+    siteViews: 5127,
     entryId: "r1",
-    views: 1,
+    views: r1Base + 1,
   });
 
   // Duplicate within dedup window is ignored
@@ -137,9 +161,9 @@ test("createAnalytics records views, dedups, filters bots/drafts, persists priva
   assert.deepEqual(dup, {
     ok: true,
     counted: false,
-    siteViews: 1,
+    siteViews: 5127,
     entryId: "r1",
-    views: 1,
+    views: r1Base + 1,
   });
 
   // Second visitor counts UV + entry view
@@ -151,7 +175,7 @@ test("createAnalytics records views, dedups, filters bots/drafts, persists priva
     host: "www.satnetresearch.cn",
     now: new Date(now.getTime() + 2000),
   });
-  assert.equal(second.views, 2);
+  assert.equal(second.views, r1Base + 2);
 
   // External entry click for published insight
   const click = await analytics.record({
@@ -166,9 +190,9 @@ test("createAnalytics records views, dedups, filters bots/drafts, persists priva
   assert.deepEqual(click, {
     ok: true,
     counted: true,
-    siteViews: 3,
+    siteViews: 5129,
     entryId: "i1",
-    views: 1,
+    views: i1Base + 1,
   });
 
   // Draft / unknown entry_click rejected
@@ -209,7 +233,8 @@ test("createAnalytics records views, dedups, filters bots/drafts, persists priva
   // Reload from disk preserves counts
   const reloaded = createAnalytics({ dataDir: dir, readData });
   await reloaded.init();
-  assert.equal(reloaded.publicSiteViews(), 3);
+  assert.equal(reloaded.publicSiteViews(), 5129);
+  assert.equal(reloaded.publicEntryView("r1"), r1Base + 2);
   assert.deepEqual(reloaded.publicEntryViews(), { r1: 2, i1: 1 });
 
   const summary = reloaded.summary(content, now);
@@ -221,10 +246,34 @@ test("createAnalytics records views, dedups, filters bots/drafts, persists priva
   assert.equal(summary.totals.todayVisitors, 2);
   assert.equal(summary.totals.entryViews, 3);
   assert.equal(summary.totals.downloads, 1);
+  assert.equal(summary.publicSiteViews, 5129);
+  assert.deepEqual(summary.displayBase, { siteBase: 5126, entryBase: 300 });
   assert.equal(summary.daily.length, 30);
   assert.equal(summary.topEntries[0].id, "r1");
   assert.equal(summary.topEntries[0].views, 2);
+  assert.equal(summary.topEntries[0].displayViews, r1Base + 2);
   assert.equal(summary.topEntries[0].downloads, 1);
   assert.equal(summary.referrers[0].source, "direct");
   assert.ok(summary.referrers.some((r) => r.source === "mp.weixin.qq.com"));
+
+  // Validation rejects invalid displayBase inputs
+  await assert.rejects(
+    () => reloaded.updateDisplayBase({ siteBase: -1, entryBase: 0 }),
+    (err) => err.status === 400,
+  );
+  await assert.rejects(
+    () => reloaded.updateDisplayBase({ siteBase: 1.5, entryBase: 0 }),
+    (err) => err.status === 400,
+  );
+
+  // Zeroing restores pure real public counts and persists across reload
+  await reloaded.updateDisplayBase({ siteBase: 0, entryBase: 0 });
+  const reloadedZero = createAnalytics({ dataDir: dir, readData });
+  await reloadedZero.init();
+  assert.equal(reloadedZero.publicSiteViews(), 3);
+  assert.equal(reloadedZero.publicEntryView("r1"), 2);
+  assert.deepEqual(reloadedZero.summary(content, now).displayBase, {
+    siteBase: 0,
+    entryBase: 0,
+  });
 });
