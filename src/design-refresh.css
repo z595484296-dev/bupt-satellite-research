@@ -257,7 +257,7 @@
 #main .home-research h2,
 #main .home-editorial h2,
 #main .about-section-heading h2,
-#main .about-connect h2,
+#main .about-partners h2,
 #main .collaboration-cta h2 {
   font-size: clamp(30px, 3.4vw, 48px);
   font-weight: var(--w-title);
@@ -607,7 +607,7 @@
   font-weight: 540;
 }
 #main .about-section-heading p,
-#main .about-connect p {
+#main .about-partners .about-section-heading p {
   font-weight: var(--w-light);
   letter-spacing: 0.06em;
 }
@@ -669,7 +669,7 @@
 
 .reading-progress {
   position: fixed;
-  top: 64px;
+  top: 84px;
   left: 0;
   right: 0;
   z-index: 49;
@@ -677,6 +677,11 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.4s;
+}
+@media (max-width: 850px) {
+  .reading-progress {
+    top: 74px;
+  }
 }
 .reading-progress[data-visible="true"] {
   opacity: 1;
