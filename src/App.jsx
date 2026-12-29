@@ -16,6 +16,7 @@ import {
   stripHeadingPeriod,
   entryType,
   entryYear,
+  PARTNER_LINKS,
 } from "./content-navigation.js";
 import {
   ArrowRight,
@@ -209,7 +210,6 @@ function Header({ path, settings }) {
             <Link
               key={url}
               href={url}
-              className={url === "/contact" ? "nav-contact" : undefined}
               aria-current={path.startsWith(url) ? "page" : undefined}
             >
               {title}
@@ -659,31 +659,6 @@ function About({ s, entries, search }) {
         </div>
       </section>
 
-      <section
-        className="about-research"
-        id="about-research"
-        aria-labelledby="about-research-title"
-      >
-        <div className="container">
-          <div className="about-section-heading" data-reveal-group>
-            <h2 id="about-research-title" data-reveal="title">
-              我们关注的问题
-            </h2>
-            <TextLink to="/research" data-reveal="fade">
-              全部研究成果
-            </TextLink>
-          </div>
-          <div data-reveal="fade">
-            <DirectionExplorer
-              s={s}
-              entries={entries}
-              layout="editorial"
-              initialDirection={new URLSearchParams(search).get("direction")}
-            />
-          </div>
-        </div>
-      </section>
-
       {latest.length > 0 && (
         <section
           className="about-practice container"
@@ -727,22 +702,78 @@ function About({ s, entries, search }) {
       )}
 
       <section
-        className="about-connect"
-        aria-labelledby="about-connect-title"
-        data-reveal-group
+        className="about-research"
+        id="about-research"
+        aria-labelledby="about-research-title"
       >
         <div className="container">
-          <div>
-            <h2 id="about-connect-title" data-reveal="title">
-              让研究与实践，
-              <br />
-              在这里相遇
+          <div className="about-section-heading" data-reveal-group>
+            <h2 id="about-research-title" data-reveal="title">
+              我们关注的问题
             </h2>
-            <p data-reveal="fade">联合研究、产业交流、学术研讨。</p>
+            <TextLink to="/research" data-reveal="fade">
+              全部研究成果
+            </TextLink>
           </div>
-          <Link className="button" href="/contact" data-reveal="fade">
-            与中心交流 <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          <div data-reveal="fade">
+            <DirectionExplorer
+              s={s}
+              entries={entries}
+              layout="editorial"
+              initialDirection={new URLSearchParams(search).get("direction")}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="about-partners"
+        aria-labelledby="about-partners-title"
+      >
+        <div className="container">
+          <div className="about-section-heading" data-reveal-group>
+            <div>
+              <h2 id="about-partners-title" data-reveal="title">
+                合作伙伴与友情链接
+              </h2>
+              <p data-reveal="fade">
+                与产业领军机构、垂直媒体及学术单位协同共建卫星互联网研究生态
+              </p>
+            </div>
+            <TextLink to="/contact" data-reveal="fade">
+              合作交流
+            </TextLink>
+          </div>
+          <ul className="about-partners-grid">
+            {PARTNER_LINKS.map((partner) => (
+              <li key={partner.name} data-reveal="fade">
+                {partner.href ? (
+                  <a
+                    className="partner-card"
+                    href={partner.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="partner-card-top">
+                      <span className="partner-name">{partner.name}</span>
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </span>
+                    <span className="partner-role">{partner.role}</span>
+                  </a>
+                ) : (
+                  <div className="partner-card partner-card-static">
+                    <span className="partner-card-top">
+                      <span className="partner-name">{partner.name}</span>
+                      {partner.note && (
+                        <span className="partner-badge">{partner.note}</span>
+                      )}
+                    </span>
+                    <span className="partner-role">{partner.role}</span>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     </div>

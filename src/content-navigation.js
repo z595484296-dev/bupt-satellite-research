@@ -198,3 +198,51 @@ export function imageCaption(alt = "") {
     ? ""
     : value;
 }
+
+export const PARTNER_LINKS = [
+  {
+    name: "中国卫通",
+    role: "卫星通信运营与天地一体网络",
+    href: "http://www.chinasatcom.com/",
+  },
+  {
+    name: "中信卫星",
+    role: "亚洲系列卫星资源与综合通信服务",
+    href: "https://www.citicsat.com/",
+  },
+  {
+    name: "C114通信网",
+    role: "通信行业权威媒体与战略沙龙伙伴",
+    href: "https://www.c114.com.cn/",
+  },
+  {
+    name: "微纳星空",
+    role: "商业卫星整星制造与载荷应用",
+    href: "https://www.minospace.cn/",
+  },
+  {
+    name: "你好太空",
+    role: "商业航天产业智库与未来太空大会伙伴",
+    note: "微信公众号：你好太空",
+  },
+  {
+    name: "长光卫星",
+    role: "商业遥感卫星星座与数据应用",
+    href: "https://www.jl1.cn/",
+  },
+  {
+    name: "中科国信",
+    role: "卫星通信终端与航空电子技术",
+    href: "https://www.cntec.net.cn/",
+  },
+  {
+    name: "蓝凌星通",
+    role: "低功耗蓝牙直连卫星物联网",
+    href: "https://www.bluelinksatcom.com/",
+  },
+  {
+    name: "北京邮电大学经济管理学院",
+    role: "研究中心依托建设单位",
+    href: "https://sem.bupt.edu.cn/",
+  },
+];

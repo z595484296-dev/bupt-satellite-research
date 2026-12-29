@@ -194,7 +194,7 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 50;
-  height: 64px;
+  height: 84px;
   background: #ffffffeb;
   backdrop-filter: blur(22px) saturate(1.5);
   border-bottom: 1px solid transparent;
@@ -216,42 +216,44 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 17px;
-  line-height: 1.3;
+  padding: 9px 18px 10px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 21px;
+  line-height: 1.24;
   font-weight: 650;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
+  box-shadow: 0 4px 14px -8px rgba(0, 113, 227, 0.55);
+  transition: background-color 180ms ease;
+}
+.wordmark:hover {
+  background: #0066cc;
+  color: #fff;
 }
 .wordmark span {
-  color: var(--muted);
-  font-size: 10px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  line-height: 1.25;
   font-weight: 400;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.03em;
 }
 .site-header nav {
   display: flex;
   align-items: center;
-  gap: 40px;
-  font-size: 13px;
+  gap: 36px;
+  font-size: 16px;
+  font-weight: 500;
 }
 .site-header nav a {
-  padding: 8px 0;
+  padding: 10px 2px;
+  color: var(--ink);
+  transition: color 180ms ease;
 }
+.site-header nav a:hover,
 .site-header nav a[aria-current] {
   color: var(--blue);
-}
-.site-header nav .nav-contact {
-  padding: 8px 19px;
-  color: #fff;
-  background: var(--blue);
-  border-radius: 999px;
-}
-.site-header nav .nav-contact:hover {
-  color: #fff;
-  background: #0077ed;
-}
-.site-header nav .nav-contact[aria-current] {
-  color: #fff;
 }
 .menu-toggle {
   display: none;
@@ -1290,10 +1292,18 @@ textarea {
 
 @media (max-width: 1100px) {
   .site-header nav {
-    gap: 24px;
+    gap: 22px;
+    font-size: 15px;
   }
   .header-inner {
     gap: 24px;
+  }
+  .wordmark {
+    font-size: 19px;
+    padding: 8px 14px 9px;
+  }
+  .wordmark span {
+    font-size: 12px;
   }
   .home-intro {
     gap: 50px;
@@ -1351,7 +1361,15 @@ textarea {
 }
 @media (max-width: 850px) {
   .site-header {
-    height: 64px;
+    height: 74px;
+  }
+  .wordmark {
+    font-size: 18px;
+    padding: 7px 14px 8px;
+    border-radius: 10px;
+  }
+  .wordmark span {
+    font-size: 11.5px;
   }
   .menu-toggle {
     display: flex;
@@ -1359,7 +1377,7 @@ textarea {
   .site-header nav {
     display: none;
     position: absolute;
-    top: 64px;
+    top: 74px;
     left: 0;
     right: 0;
     background: #fffffff7;
@@ -1375,14 +1393,9 @@ textarea {
     gap: 6px;
   }
   .site-header nav a {
-    min-height: 44px;
-    padding: 10px 0;
-    font-size: 16px;
-  }
-  .site-header nav .nav-contact {
-    width: fit-content;
-    margin-top: 12px;
-    padding: 10px 24px;
+    min-height: 46px;
+    padding: 11px 0;
+    font-size: 17px;
   }
   .hero-copy {
     padding-top: 64px;
@@ -1549,7 +1562,8 @@ textarea {
     --gutter: 24px;
   }
   .wordmark {
-    font-size: 17px;
+    font-size: 17.5px;
+    padding: 7px 13px 8px;
   }
   .hero-copy {
     padding-top: 55px;
@@ -2049,6 +2063,15 @@ textarea {
   }
   .empty h2 {
     font-size: 27px;
+  }
+}
+@media (max-width: 360px) {
+  .wordmark {
+    font-size: 16px;
+    padding: 6px 11px 7px;
+  }
+  .wordmark span {
+    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

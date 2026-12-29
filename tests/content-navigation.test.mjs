@@ -15,6 +15,7 @@ import {
   entryType,
   entryYear,
   stripHeadingPeriod,
+  PARTNER_LINKS,
 } from "../src/content-navigation.js";
 
 test("articles use their direct source, but uploaded text takes precedence", () => {
@@ -270,4 +271,40 @@ test("stripHeadingPeriod removes trailing periods per line without touching comm
   assert.equal(stripHeadingPeriod("没有句号"), "没有句号");
   assert.equal(stripHeadingPeriod(""), "");
   assert.equal(stripHeadingPeriod(undefined), "");
+});
+
+test("PARTNER_LINKS includes requested partners with valid unique URLs or notes", () => {
+  const names = PARTNER_LINKS.map((item) => item.name);
+  for (const required of [
+    "中国卫通",
+    "中信卫星",
+    "C114通信网",
+    "微纳星空",
+    "你好太空",
+  ]) {
+    assert.ok(names.includes(required), `missing partner: ${required}`);
+  }
+  const seenHrefs = new Set();
+  for (const item of PARTNER_LINKS) {
+    assert.ok(item.name && item.role, `incomplete partner: ${item.name}`);
+    if (item.href) {
+      const parsed = new URL(item.href);
+      assert.ok(
+        parsed.protocol === "http:" || parsed.protocol === "https:",
+        `invalid protocol for ${item.name}: ${item.href}`,
+      );
+      assert.ok(
+        !parsed.hostname.includes("hellospace.cn") &&
+          !parsed.hostname.includes("hellospace.ist"),
+        `unexpected domain for ${item.name}: ${item.href}`,
+      );
+      assert.ok(!seenHrefs.has(item.href), `duplicate href: ${item.href}`);
+      seenHrefs.add(item.href);
+    } else {
+      assert.ok(
+        typeof item.note === "string" && item.note.trim().length > 0,
+        `missing note for linkless partner: ${item.name}`,
+      );
+    }
+  }
 });

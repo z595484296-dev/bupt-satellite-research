@@ -52,7 +52,7 @@
   gap: clamp(40px, 7vw, 105px);
   padding-top: 15px;
   padding-bottom: 48px;
-  scroll-margin-top: 100px;
+  scroll-margin-top: 112px;
 }
 .about-origin h2 {
   font-size: 17px;
@@ -141,7 +141,7 @@
   margin-bottom: 42px;
 }
 .about-section-heading h2,
-.about-connect h2 {
+.about-partners h2 {
   font-size: clamp(32px, 3.2vw, 44px);
   line-height: 1.35;
 }
@@ -154,8 +154,12 @@
   flex-shrink: 0;
 }
 .about-research {
-  padding: 0 0 74px;
-  scroll-margin-top: 100px;
+  padding: 0 0 76px;
+  scroll-margin-top: 112px;
+}
+.about-practice + .about-research > .container {
+  padding-top: 58px;
+  border-top: 1px solid var(--line);
 }
 .direction-editorial {
   display: grid;
@@ -248,9 +252,8 @@
   padding: 24px 0;
 }
 .about-practice {
-  padding-top: 58px;
-  padding-bottom: 76px;
-  border-top: 1px solid var(--line);
+  padding: 0 0 74px;
+  border-top: 0;
 }
 .about-journal {
   list-style: none;
@@ -323,21 +326,85 @@
   padding-top: 24px;
   margin-top: -24px;
 }
-.about-connect {
+.about-partners {
   background: var(--pale);
-  padding: 54px 0 60px;
+  padding: 64px 0 72px;
 }
-.about-connect > .container {
+.about-partners .about-section-heading {
+  margin-bottom: 34px;
+}
+.about-partners-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.about-partners-grid li {
   display: flex;
+}
+.partner-card {
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 20px 22px;
+  background: #fff;
+  border: 1px solid #e4e6ec;
+  border-radius: 14px;
+  color: var(--ink);
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+a.partner-card:hover {
+  border-color: #9ec5f8;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -20px rgba(0, 82, 180, 0.35);
+}
+.partner-card-top {
+  display: flex;
   align-items: center;
-  gap: 32px;
+  justify-content: space-between;
+  gap: 12px;
 }
-.about-connect p {
+.partner-name {
   font-size: 17px;
-  margin: 16px 0 0;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--navy);
+  transition: color 180ms ease;
 }
-.about-connect .button {
+.partner-card svg {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition:
+    color 180ms ease,
+    transform 180ms ease;
+}
+a.partner-card:hover .partner-name,
+a.partner-card:hover svg {
+  color: var(--blue);
+}
+a.partner-card:hover svg {
+  transform: translate(2px, -2px);
+}
+.partner-role {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--about-ink);
+}
+.partner-badge {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #005bb9;
+  background: #edf4ff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 @media (max-width: 1000px) {
@@ -354,6 +421,7 @@
   .direction-editorial .direction-results { padding-left: 28px; }
   .direction-editorial .direction-tabs button { font-size: 16px; padding-inline: 14px; }
   .direction-editorial .direction-panel h3 { font-size: 25px; }
+  .about-partners-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
   .about-masthead::before {
@@ -381,7 +449,7 @@
   .about-discipline:last-child { padding-bottom: 0; }
   .about-discipline h3 { font-size: 18px; }
   .about-section-heading { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-  .about-section-heading h2, .about-connect h2 { font-size: 30px; }
+  .about-section-heading h2, .about-partners h2 { font-size: 30px; }
   .about-section-heading > .text-link { font-size: 15px; }
   .direction-editorial { grid-template-columns: 1fr; gap: 28px; }
   .direction-editorial .direction-tabs { gap: 4px; }
@@ -391,7 +459,8 @@
   .direction-editorial .direction-card h4 { font-size: 21px; }
   .direction-editorial .direction-card .text-link { min-height: 44px; }
   .about-research { padding-bottom: 44px; }
-  .about-practice { padding-top: 38px; padding-bottom: 44px; }
+  .about-practice { padding: 0 0 44px; }
+  .about-practice + .about-research > .container { padding-top: 38px; }
   .about-journal-link { grid-template-columns: minmax(0, 1fr) 24px; gap: 10px 16px; padding: 22px 0 22px 22px; }
   .about-journal-link::before { left: 2px; }
   .about-journal-link::after { left: -1px; top: 33px; }
@@ -399,6 +468,8 @@
   .about-journal-link > svg { margin-top: 28px; }
   .about-journal-content h3 { font-size: 20px; }
   .about-journal li + li .about-journal-content { padding-top: 0; margin-top: 0; border-top: 0; }
-  .about-connect { padding: 38px 0 44px; }
-  .about-connect > .container { align-items: flex-start; flex-direction: column; gap: 24px; }
+  .about-partners { padding: 44px 0 52px; }
+  .about-partners .about-section-heading { margin-bottom: 24px; }
+  .about-partners-grid { grid-template-columns: 1fr; gap: 12px; }
+  .partner-card { padding: 18px; }
 }
