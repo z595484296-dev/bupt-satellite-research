@@ -172,7 +172,7 @@
   padding-top: clamp(44px, 5.6vw, 84px);
 }
 #main .hero-copy h1 {
-  font-size: clamp(40px, 5.2vw, 76px);
+  font-size: clamp(24px, 5.2vw, 72px);
   line-height: 1.14;
   font-weight: var(--w-display);
   letter-spacing: -0.02em;
@@ -184,6 +184,9 @@
 }
 .hero-char {
   display: inline-block;
+}
+.hero-space {
+  width: 0.42em;
 }
 #main .hero-copy > p {
   margin: clamp(20px, 2.2vw, 30px) auto 0;
@@ -233,11 +236,6 @@
   padding: clamp(80px, 9vw, 140px) 0;
   align-items: start;
 }
-#main .home-intro h2 {
-  font-size: clamp(32px, 3.4vw, 48px);
-  font-weight: var(--w-title);
-  line-height: 1.26;
-}
 #main .home-intro .button {
   margin-top: 40px;
 }
@@ -254,8 +252,11 @@
 #main .home-research {
   padding: clamp(72px, 8vw, 128px) 0;
 }
+#main .home-intro h2,
 #main .home-research h2,
 #main .home-editorial h2,
+#main .home-news .section-heading h2,
+#main .about-origin h2,
 #main .about-section-heading h2,
 #main .about-partners h2,
 #main .collaboration-cta h2 {
@@ -282,11 +283,7 @@
 }
 #main .home-news .section-heading {
   align-items: baseline;
-  margin-bottom: 20px;
-}
-#main .home-news .section-heading h2 {
-  font-size: clamp(22px, 1.8vw, 26px);
-  font-weight: var(--w-title);
+  margin-bottom: clamp(28px, 3.2vw, 40px);
 }
 #main .home-news-list .news-row {
   border-bottom: 0;
@@ -669,7 +666,7 @@
 
 .reading-progress {
   position: fixed;
-  top: 84px;
+  top: 82px;
   left: 0;
   right: 0;
   z-index: 49;
@@ -680,7 +677,7 @@
 }
 @media (max-width: 850px) {
   .reading-progress {
-    top: 74px;
+    top: 72px;
   }
 }
 .reading-progress[data-visible="true"] {
@@ -812,7 +809,7 @@
 }
 @media (max-width: 600px) {
   #main .hero-copy h1 {
-    font-size: clamp(38px, 11.4vw, 52px);
+    font-size: clamp(24px, 7.2vw, 36px);
   }
   #main .hero-copy > p {
     letter-spacing: 0.04em;

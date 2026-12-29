@@ -132,6 +132,13 @@ export function stripHeadingPeriod(text = "") {
   return String(text || "").replace(/。+(?=\s*(?:\n|$))/g, "");
 }
 
+export function formatHeroTitle(text = "") {
+  return stripHeadingPeriod(text)
+    .replace(/[，,]\s*\n\s*|\s*\n\s*|[，,]\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function entryType(entry) {
   return entry.kind === "research"
     ? entry.format || entry.category || ""
@@ -224,6 +231,26 @@ export const PARTNER_LINKS = [
     name: "你好太空",
     role: "商业航天产业智库与未来太空大会伙伴",
     note: "微信公众号：你好太空",
+  },
+  {
+    name: "中国电信",
+    role: "综合智能信息服务与天通卫星通信",
+    href: "https://www.chinatelecom.com.cn/",
+  },
+  {
+    name: "中国移动",
+    role: "信息通信网络运营与天地一体融合",
+    href: "https://www.10086.cn/",
+  },
+  {
+    name: "中国联通",
+    role: "算网融合运营与空天地通信服务",
+    href: "http://www.chinaunicom.com.cn/",
+  },
+  {
+    name: "中国广电",
+    role: "全国广电5G网络与融合媒体通信",
+    href: "https://www.cbn.cn/",
   },
   {
     name: "长光卫星",

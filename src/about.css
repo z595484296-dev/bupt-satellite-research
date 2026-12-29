@@ -52,16 +52,15 @@
   gap: clamp(40px, 7vw, 105px);
   padding-top: 15px;
   padding-bottom: 48px;
-  scroll-margin-top: 112px;
+  scroll-margin-top: 110px;
 }
 .about-origin h2 {
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--about-ink);
+  font-size: clamp(32px, 3.2vw, 44px);
+  line-height: 1.35;
+  color: var(--navy);
 }
 .about-founded {
-  margin-top: 20px;
+  margin-top: 26px;
 }
 .about-founded time {
   display: block;
@@ -155,7 +154,7 @@
 }
 .about-research {
   padding: 0 0 76px;
-  scroll-margin-top: 112px;
+  scroll-margin-top: 110px;
 }
 .about-practice + .about-research > .container {
   padding-top: 58px;
@@ -449,7 +448,7 @@ a.partner-card:hover svg {
   .about-discipline:last-child { padding-bottom: 0; }
   .about-discipline h3 { font-size: 18px; }
   .about-section-heading { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-  .about-section-heading h2, .about-partners h2 { font-size: 30px; }
+  .about-origin h2, .about-section-heading h2, .about-partners h2 { font-size: 30px; }
   .about-section-heading > .text-link { font-size: 15px; }
   .direction-editorial { grid-template-columns: 1fr; gap: 28px; }
   .direction-editorial .direction-tabs { gap: 4px; }
