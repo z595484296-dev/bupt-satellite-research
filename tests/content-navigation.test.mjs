@@ -15,6 +15,7 @@ import {
   entryType,
   entryYear,
   stripHeadingPeriod,
+  formatHeroTitle,
   PARTNER_LINKS,
 } from "../src/content-navigation.js";
 
@@ -273,7 +274,21 @@ test("stripHeadingPeriod removes trailing periods per line without touching comm
   assert.equal(stripHeadingPeriod(undefined), "");
 });
 
-test("PARTNER_LINKS includes requested partners with valid unique URLs or notes", () => {
+test("formatHeroTitle joins lines and replaces commas with single spaces", () => {
+  assert.equal(
+    formatHeroTitle("卫星互联网，\n从连接到价值。"),
+    "卫星互联网 从连接到价值",
+  );
+  assert.equal(formatHeroTitle("理解产业\n连接未来"), "理解产业 连接未来");
+  assert.equal(
+    formatHeroTitle("卫星互联网，从连接到价值"),
+    "卫星互联网 从连接到价值",
+  );
+  assert.equal(formatHeroTitle(""), "");
+  assert.equal(formatHeroTitle(undefined), "");
+});
+
+test("PARTNER_LINKS includes requested partners and four telecom operators with valid unique URLs or notes", () => {
   const names = PARTNER_LINKS.map((item) => item.name);
   for (const required of [
     "中国卫通",
@@ -281,9 +296,18 @@ test("PARTNER_LINKS includes requested partners with valid unique URLs or notes"
     "C114通信网",
     "微纳星空",
     "你好太空",
+    "中国电信",
+    "中国移动",
+    "中国联通",
+    "中国广电",
   ]) {
     assert.ok(names.includes(required), `missing partner: ${required}`);
   }
+  const byName = Object.fromEntries(PARTNER_LINKS.map((item) => [item.name, item]));
+  assert.equal(byName["中国电信"].href, "https://www.chinatelecom.com.cn/");
+  assert.equal(byName["中国移动"].href, "https://www.10086.cn/");
+  assert.equal(byName["中国联通"].href, "http://www.chinaunicom.com.cn/");
+  assert.equal(byName["中国广电"].href, "https://www.cbn.cn/");
   const seenHrefs = new Set();
   for (const item of PARTNER_LINKS) {
     assert.ok(item.name && item.role, `incomplete partner: ${item.name}`);

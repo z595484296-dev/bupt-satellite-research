@@ -14,6 +14,7 @@ import {
   filterEntries,
   archiveReturnPath,
   stripHeadingPeriod,
+  formatHeroTitle,
   entryType,
   entryYear,
   PARTNER_LINKS,
@@ -418,14 +419,20 @@ function CollaborationCTA({ title = "下一步，一起探索" }) {
 /* 首屏标题按字拆分，供开场逐字浮现；读屏仍读取完整标题 */
 function HeroTitle({ text }) {
   return (
-    <h1 aria-label={text.replace(/\n/g, "")}>
+    <h1 aria-label={text.replace(/\n/g, " ")}>
       {text.split("\n").map((line, i) => (
         <span className="hero-line" key={i} aria-hidden="true">
-          {[...line].map((char, j) => (
-            <span className="hero-char" key={j}>
-              {char}
-            </span>
-          ))}
+          {[...line].map((char, j) =>
+            char === " " ? (
+              <span className="hero-char hero-space" key={j}>
+                &nbsp;
+              </span>
+            ) : (
+              <span className="hero-char" key={j}>
+                {char}
+              </span>
+            ),
+          )}
         </span>
       ))}
     </h1>
@@ -457,7 +464,7 @@ function Home({ s, entries, search, siteViews }) {
     <div className="home-satellite">
       <section className="apple-hero" data-intro>
         <div className="hero-copy container">
-          <HeroTitle text={stripHeadingPeriod(s.heroTitle)} />
+          <HeroTitle text={formatHeroTitle(s.heroTitle)} />
           <p data-intro-item>{s.heroSubtitle}</p>
           <div className="actions">
             <Link className="button" href="/research" data-intro-item>
@@ -498,7 +505,7 @@ function Home({ s, entries, search, siteViews }) {
       {insights.length > 0 && (
         <section className="container home-editorial">
           <div className="section-heading" data-reveal-group>
-            <h2 data-reveal="title">新的思考，持续发生</h2>
+            <h2 data-reveal="title">新的思考 持续发生</h2>
             <TextLink to="/insights" data-reveal="fade">
               全部观点
             </TextLink>
@@ -539,7 +546,7 @@ function Home({ s, entries, search, siteViews }) {
       {news.length > 0 && (
         <section className="container home-news">
           <div className="section-heading" data-reveal-group>
-            <h2 data-reveal="title">中心动态</h2>
+            <h2 data-reveal="title">走进产业现场</h2>
             <TextLink to="/news" data-reveal="fade">
               全部动态
             </TextLink>
@@ -667,7 +674,7 @@ function About({ s, entries, search }) {
           <div className="about-section-heading" data-reveal-group>
             <div>
               <h2 id="about-practice-title" data-reveal="title">
-                交流与实践
+                最新动态
               </h2>
               <p data-reveal="fade">走进产业现场，围绕真实问题展开交流。</p>
             </div>
@@ -734,7 +741,7 @@ function About({ s, entries, search }) {
           <div className="about-section-heading" data-reveal-group>
             <div>
               <h2 id="about-partners-title" data-reveal="title">
-                合作伙伴与友情链接
+                友情链接
               </h2>
               <p data-reveal="fade">
                 与产业领军机构、垂直媒体及学术单位协同共建卫星互联网研究生态
@@ -851,7 +858,7 @@ function Library({ kind, entries, s }) {
       <PageTitle
         en={research ? "RESEARCH & PUBLICATIONS" : "INSIGHTS"}
         label={research ? "研究成果" : "观点洞察"}
-        title={research ? "从关键问题出发" : "新的思考，持续发生"}
+        title={research ? "从关键问题出发" : "新的思考 持续发生"}
         description={
           research ? "从商业模式到产业生态" : "理解产业变化，分享研究思考"
         }
