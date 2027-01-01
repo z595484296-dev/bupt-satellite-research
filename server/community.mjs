@@ -1,7 +1,7 @@
 import path from "node:path";
 import { readFile, mkdir } from "node:fs/promises";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
-import { writeJsonAtomic } from "./atomic-file.mjs";
+import { atomicWriteJson as writeJsonAtomic } from "./atomic-file.mjs";
 import { error } from "./storage.mjs";
 
 const COOKIE_NAME = "community_session";
