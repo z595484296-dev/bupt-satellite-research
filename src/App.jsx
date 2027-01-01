@@ -55,6 +55,7 @@ import {
   useReducedMotion,
 } from "./motion.js";
 const Admin = lazy(() => import("./Admin.jsx"));
+const Ecosystem = lazy(() => import("./Ecosystem.jsx"));
 const hostedMirror = import.meta.env.VITE_SITES_MIRROR === "true";
 export async function request(url, options = {}) {
   const res = await fetch(url, {
@@ -110,8 +111,11 @@ const nav = [
   ["/research", "研究成果"],
   ["/insights", "观点洞察"],
   ["/news", "中心动态"],
+  ["/ecosystem", "生态合作"],
   ["/contact", "合作交流"],
 ];
+const headerNav = nav.slice(1).filter(([url]) => url !== "/contact");
+const footerNav = nav.slice(1);
 const href = entryPath;
 const date = (d) => d?.replaceAll("-", ".");
 function TextLink({ to, children, ...props }) {
@@ -236,7 +240,7 @@ function Header({ path, settings }) {
           {open ? <X size={24} /> : <List size={24} />}
         </button>
         <nav id="main-nav" className={open ? "open" : ""} aria-label={lang === "en" ? "Main Navigation" : "主导航"}>
-          {nav.slice(1).map(([url, title]) => (
+          {headerNav.map(([url, title]) => (
             <Link
               key={url}
               href={url}
@@ -276,7 +280,7 @@ function Footer({ s }) {
           <span>{s.affiliation}</span>
         </Link>
         <nav aria-label={lang === "en" ? "Footer Navigation" : "页脚导航"}>
-          {nav.slice(1).map(([url, title]) => (
+          {footerNav.map(([url, title]) => (
             <Link key={url} href={url}>
               {lang === "en" ? EN_NAV[url] : title}
             </Link>
@@ -2059,6 +2063,10 @@ export function App() {
       <Library key="insight" kind="insight" entries={entries} s={s} />
     ) : path === "/news" ? (
       <News entries={entries} />
+    ) : path === "/ecosystem" ? (
+      <Suspense fallback={<div className="empty">{lang === "en" ? "Loading…" : "正在加载生态合作…"}</div>}>
+        <Ecosystem key={search} s={s} entries={entries} search={search} lang={lang} />
+      </Suspense>
     ) : path === "/contact" ? (
       <Contact key={search} s={s} entries={entries} search={search} />
     ) : (
