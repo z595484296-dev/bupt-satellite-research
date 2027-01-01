@@ -2010,6 +2010,15 @@ export function App() {
         .querySelector('meta[name="description"]')
         ?.setAttribute("content", description);
   }, [path, data, lang, enEntries]);
+  const entries = useMemo(
+    () =>
+      !data
+        ? []
+        : lang === "en" && enEntries
+          ? data.entries.map((e) => localizeEntry(e, enEntries, lang))
+          : data.entries,
+    [data, enEntries, lang],
+  );
   if (path.startsWith("/admin"))
     if (hostedMirror)
       return (
@@ -2032,14 +2041,7 @@ export function App() {
         {error && <button onClick={refresh}>重试</button>}
       </div>
     );
-  const s = localizeSettings(data.settings, lang),
-    entries = useMemo(
-      () =>
-        lang === "en" && enEntries
-          ? data.entries.map((e) => localizeEntry(e, enEntries, lang))
-          : data.entries,
-      [data.entries, enEntries, lang],
-    );
+  const s = localizeSettings(data.settings, lang);
   let page =
     path === "/" ? (
       <Home
