@@ -310,6 +310,8 @@ test("PARTNER_LINKS includes requested partners and four telecom operators with 
     "当虹科技",
     "北科院战略所",
     "《通信产业报》全媒体",
+    "盛邦安全",
+    "万物星联",
   ]) {
     assert.ok(names.includes(required), `missing partner: ${required}`);
   }
@@ -326,6 +328,8 @@ test("PARTNER_LINKS includes requested partners and four telecom operators with 
   assert.equal(byName["当虹科技"].href, "https://www.arcvideo.cn/");
   assert.equal(byName["北科院战略所"].href, "https://www.bjast.ac.cn/");
   assert.equal(byName["《通信产业报》全媒体"].href, "https://www.ccidcom.com/");
+  assert.equal(byName["盛邦安全"].href, "https://www.webray.com.cn/");
+  assert.equal(byName["万物星联"].href, "https://www.vansat.tech/");
   assert.equal(byName["中国星网"].href, undefined);
   assert.ok(byName["中国星网"].note);
   assert.equal(byName["中雷电科"].href, undefined);

@@ -322,4 +322,14 @@ export const PARTNER_LINKS = [
     role: "工信部主管信息通信行业权威媒体",
     href: "https://www.ccidcom.com/",
   },
+  {
+    name: "盛邦安全",
+    role: "卫星互联网安全与网络空间地图",
+    href: "https://www.webray.com.cn/",
+  },
+  {
+    name: "万物星联",
+    role: "3GPP NTN天地融合卫星物联网络",
+    href: "https://www.vansat.tech/",
+  },
 ];
