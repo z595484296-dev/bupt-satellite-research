@@ -7,6 +7,7 @@ import {
   UserCircle,
   Handshake,
   ShareNetwork,
+  X,
 } from "@phosphor-icons/react";
 import {
   ECOSYSTEM_ROLES,
@@ -70,6 +71,38 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
   const [query, setQuery] = useState("");
   const [recruitStatus, setRecruitStatus] = useState("open");
   const [recruitAudience, setRecruitAudience] = useState("all");
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("register");
+  const [authNotice, setAuthNotice] = useState("");
+  const [authForm, setAuthForm] = useState({
+    nickname: "",
+    email: "",
+    password: "",
+  });
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setAuthModalOpen(false);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [authModalOpen]);
+
+  const openAuthModal = (mode = "register") => {
+    setAuthMode(mode);
+    setAuthNotice("");
+    setAuthModalOpen(true);
+  };
+
+  const handleAuthSubmit = (e) => {
+    e.preventDefault();
+    setAuthNotice(
+      en
+        ? "Public registration is not yet open; your information was not saved. Please reach out via the Contact form in the meantime."
+        : "公开讨论区尚未正式开放注册，您的信息未被保存。如需交流合作，请通过「合作交流」表单联系我们。",
+    );
+  };
 
   useEffect(() => {
     const syncHash = () => setTab(normalizeEcosystemTab(location.hash));
@@ -463,7 +496,11 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
       {tab === "community" && (
         <section id="community" className="eco-community-section" aria-label={en ? "Community discussion" : "互动交流"}>
           <div className="eco-community-bar">
-            <button type="button" className="button" disabled>
+            <button
+              type="button"
+              className="button"
+              onClick={() => openAuthModal("register")}
+            >
               <UserCircle size={18} aria-hidden="true" />
               {en ? "Start a Discussion" : "发起讨论"}
             </button>
@@ -487,6 +524,143 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
             </EcosystemLink>
           </div>
         </section>
+      )}
+
+      {authModalOpen && (
+        <div
+          className="eco-modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAuthModalOpen(false);
+          }}
+        >
+          <div
+            className="eco-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="eco-auth-title"
+          >
+            <div className="eco-modal-head">
+              <h2 id="eco-auth-title">
+                {authMode === "register"
+                  ? en
+                    ? "Register to Discuss"
+                    : "注册账号"
+                  : en
+                    ? "Log In"
+                    : "登录账号"}
+              </h2>
+              <button
+                type="button"
+                className="eco-modal-close"
+                aria-label={en ? "Close" : "关闭"}
+                onClick={() => setAuthModalOpen(false)}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="eco-modal-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === "register"}
+                className={`eco-modal-tab ${authMode === "register" ? "is-active" : ""}`}
+                onClick={() => {
+                  setAuthMode("register");
+                  setAuthNotice("");
+                }}
+              >
+                {en ? "Register" : "注册"}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === "login"}
+                className={`eco-modal-tab ${authMode === "login" ? "is-active" : ""}`}
+                onClick={() => {
+                  setAuthMode("login");
+                  setAuthNotice("");
+                }}
+              >
+                {en ? "Log In" : "登录"}
+              </button>
+            </div>
+
+            <form className="eco-auth-form" onSubmit={handleAuthSubmit}>
+              {authMode === "register" && (
+                <label className="eco-field">
+                  <span>{en ? "Nickname" : "昵称"}</span>
+                  <input
+                    type="text"
+                    required
+                    maxLength={24}
+                    placeholder={en ? "e.g., Alex" : "如：星联观察"}
+                    value={authForm.nickname}
+                    onChange={(e) =>
+                      setAuthForm({ ...authForm, nickname: e.target.value })
+                    }
+                  />
+                </label>
+              )}
+              <label className="eco-field">
+                <span>{en ? "Email" : "邮箱"}</span>
+                <input
+                  type="email"
+                  required
+                  placeholder={en ? "name@example.com" : "name@example.com"}
+                  value={authForm.email}
+                  onChange={(e) =>
+                    setAuthForm({ ...authForm, email: e.target.value })
+                  }
+                />
+              </label>
+              <label className="eco-field">
+                <span>{en ? "Password" : "密码"}</span>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder={en ? "At least 6 characters" : "至少 6 位"}
+                  value={authForm.password}
+                  onChange={(e) =>
+                    setAuthForm({ ...authForm, password: e.target.value })
+                  }
+                />
+              </label>
+
+              <p className="eco-auth-rule">
+                {en
+                  ? "For academic and industry discussion only. No ads or inappropriate content."
+                  : "仅限学术与产业交流，禁止广告与违规内容。"}
+              </p>
+
+              {authNotice && (
+                <div className="eco-auth-notice" role="status">
+                  <p>{authNotice}</p>
+                  <EcosystemLink
+                    href="/contact"
+                    className="text-link"
+                    onClick={() => setAuthModalOpen(false)}
+                  >
+                    {en ? "Go to Contact Form" : "前往合作交流表单"}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </EcosystemLink>
+                </div>
+              )}
+
+              <button type="submit" className="button eco-auth-submit">
+                {authMode === "register"
+                  ? en
+                    ? "Create Account"
+                    : "注册并继续"
+                  : en
+                    ? "Log In"
+                    : "登录"}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
