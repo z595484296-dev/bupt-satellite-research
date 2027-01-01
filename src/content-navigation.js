@@ -272,4 +272,64 @@ export const PARTNER_LINKS = [
     role: "研究中心依托建设单位",
     href: "https://sem.bupt.edu.cn/",
   },
+  {
+    name: "中国星网",
+    role: "国家卫星互联网设计建设运营央企",
+    note: "暂无公开官网",
+  },
+  {
+    name: "银河航天",
+    role: "低轨宽带通信卫星研发与批量制造",
+    href: "https://www.yinhehangtian.cn/",
+  },
+  {
+    name: "航天驭星",
+    role: "商业卫星测运控与在轨运营服务",
+    href: "https://www.emposat.com/",
+  },
+  {
+    name: "程星通信",
+    role: "低轨星座全链路射频解决方案",
+    href: "https://www.starwaycomm.com/",
+  },
+  {
+    name: "创智联恒",
+    role: "5G/NTN无线通信与卫星终端系统",
+    href: "https://www.inno-gence.com/",
+  },
+  {
+    name: "中雷电科",
+    role: "微波毫米波相控阵芯片与系统",
+    note: "暂无公开官网",
+  },
+  {
+    name: "睿创微纳",
+    role: "微纳芯片与星载感知通信技术",
+    href: "https://www.raytrontek.com/",
+  },
+  {
+    name: "当虹科技",
+    role: "卫星网络智能视频压缩与传输方案",
+    href: "https://www.arcvideo.cn/",
+  },
+  {
+    name: "北科院战略所",
+    role: "北京市科学技术研究院创新发展战略研究所",
+    href: "https://www.bjast.ac.cn/",
+  },
+  {
+    name: "《通信产业报》全媒体",
+    role: "工信部主管信息通信行业权威媒体",
+    href: "https://www.ccidcom.com/",
+  },
+  {
+    name: "盛邦安全",
+    role: "卫星互联网安全与网络空间地图",
+    href: "https://www.webray.com.cn/",
+  },
+  {
+    name: "万物星联",
+    role: "3GPP NTN天地融合卫星物联网络",
+    href: "https://www.vansat.tech/",
+  },
 ];

@@ -300,6 +300,18 @@ test("PARTNER_LINKS includes requested partners and four telecom operators with 
     "中国移动",
     "中国联通",
     "中国广电",
+    "中国星网",
+    "银河航天",
+    "航天驭星",
+    "程星通信",
+    "创智联恒",
+    "中雷电科",
+    "睿创微纳",
+    "当虹科技",
+    "北科院战略所",
+    "《通信产业报》全媒体",
+    "盛邦安全",
+    "万物星联",
   ]) {
     assert.ok(names.includes(required), `missing partner: ${required}`);
   }
@@ -308,6 +320,20 @@ test("PARTNER_LINKS includes requested partners and four telecom operators with 
   assert.equal(byName["中国移动"].href, "https://www.10086.cn/");
   assert.equal(byName["中国联通"].href, "http://www.chinaunicom.com.cn/");
   assert.equal(byName["中国广电"].href, "https://www.cbn.cn/");
+  assert.equal(byName["银河航天"].href, "https://www.yinhehangtian.cn/");
+  assert.equal(byName["航天驭星"].href, "https://www.emposat.com/");
+  assert.equal(byName["程星通信"].href, "https://www.starwaycomm.com/");
+  assert.equal(byName["创智联恒"].href, "https://www.inno-gence.com/");
+  assert.equal(byName["睿创微纳"].href, "https://www.raytrontek.com/");
+  assert.equal(byName["当虹科技"].href, "https://www.arcvideo.cn/");
+  assert.equal(byName["北科院战略所"].href, "https://www.bjast.ac.cn/");
+  assert.equal(byName["《通信产业报》全媒体"].href, "https://www.ccidcom.com/");
+  assert.equal(byName["盛邦安全"].href, "https://www.webray.com.cn/");
+  assert.equal(byName["万物星联"].href, "https://www.vansat.tech/");
+  assert.equal(byName["中国星网"].href, undefined);
+  assert.ok(byName["中国星网"].note);
+  assert.equal(byName["中雷电科"].href, undefined);
+  assert.ok(byName["中雷电科"].note);
   const seenHrefs = new Set();
   for (const item of PARTNER_LINKS) {
     assert.ok(item.name && item.role, `incomplete partner: ${item.name}`);
