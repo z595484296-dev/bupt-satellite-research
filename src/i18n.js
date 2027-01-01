@@ -207,5 +207,6 @@ export const EN_NAV = {
   "/research": "Research",
   "/insights": "Insights",
   "/news": "News",
+  "/ecosystem": "Ecosystem",
   "/contact": "Contact",
 };
