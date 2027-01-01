@@ -108,10 +108,12 @@ export function buildOrgCatalog(lang = "zh") {
   return { items, host };
 }
 
+export const communityEnabled = false;
+
 export function normalizeEcosystemTab(hash = "") {
   const clean = hash.replace(/^#/, "").trim();
   if (clean === "recruit") return "recruit";
-  if (clean === "community") return "community";
+  if (communityEnabled && clean === "community") return "community";
   return "updates";
 }
 

@@ -19,12 +19,12 @@ test("buildOrgCatalog covers all 24 outer organizations plus host institution", 
   }
 });
 
-test("normalizeEcosystemTab handles #updates, #network alias, #recruit, and #community", () => {
+test("normalizeEcosystemTab handles #updates, #network alias, #recruit, and disabled #community", () => {
   assert.equal(normalizeEcosystemTab(""), "updates");
   assert.equal(normalizeEcosystemTab("#network"), "updates");
   assert.equal(normalizeEcosystemTab("#updates"), "updates");
   assert.equal(normalizeEcosystemTab("#recruit"), "recruit");
-  assert.equal(normalizeEcosystemTab("#community"), "community");
+  assert.equal(normalizeEcosystemTab("#community"), "updates");
   assert.equal(normalizeEcosystemTab("#unknown"), "updates");
 });
 

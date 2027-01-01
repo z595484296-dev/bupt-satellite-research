@@ -14,6 +14,7 @@ import {
   COOP_TYPES,
   RECRUIT_AUDIENCES,
   buildOrgCatalog,
+  communityEnabled,
   normalizeEcosystemTab,
   entryCoopTypes,
   entryRelatedOrgs,
@@ -301,8 +302,8 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
         {[
           ["updates", ShareNetwork, en ? "Cooperation Updates" : "合作动态"],
           ["recruit", Handshake, en ? "Invitations" : "合作邀约"],
-          ["community", ChatCircleText, en ? "Community" : "互动交流"],
-        ].map(([id, Icon, label]) => (
+          communityEnabled && ["community", ChatCircleText, en ? "Community" : "互动交流"],
+        ].filter(Boolean).map(([id, Icon, label]) => (
           <button
             key={id}
             type="button"
@@ -626,7 +627,7 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
         </section>
       )}
 
-      {tab === "community" && (
+      {communityEnabled && tab === "community" && (
         <section id="community" className="eco-community-section" aria-label={en ? "Community discussion" : "互动交流"}>
           <div className="eco-community-bar">
             <button
