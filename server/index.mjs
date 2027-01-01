@@ -12,6 +12,7 @@ import {
 import Busboy from "busboy";
 import { createFlowusService, publicContent } from "./flowus-service.mjs";
 import { createAnalytics } from "./analytics.mjs";
+import { createCommunity } from "./community.mjs";
 import { syncMediaPattern, isImage } from "./flowus-content.mjs";
 import { createSitesMirror } from "./sites-mirror.mjs";
 import {
@@ -31,6 +32,8 @@ const sessions = new Map(),
 await initStorage();
 const analytics = createAnalytics({ dataDir, readData });
 await analytics.init();
+const community = createCommunity({ dataDir });
+await community.init();
 const flowus = await createFlowusService();
 const sitesMirror = createSitesMirror({
   flowusBusy: async () => (await flowus.status()).running,
@@ -225,6 +228,61 @@ async function api(req, res, url) {
       userAgent: String(req.headers["user-agent"] || ""),
       host: String(req.headers.host || ""),
     });
+    return send(res, 200, result);
+  }
+  if (p === "/api/community/auth/me" && req.method === "GET") {
+    return send(res, 200, { user: community.getSessionUser(req) });
+  }
+  if (p === "/api/community/auth/register" && req.method === "POST") {
+    rate(req, "community_register", 15, 600000);
+    const b = await readBody(req);
+    if (b.website) throw error(400, "无法提交。");
+    const { user, cookie } = await community.register(b);
+    res.setHeader("Set-Cookie", cookie);
+    return send(res, 201, { user });
+  }
+  if (p === "/api/community/auth/login" && req.method === "POST") {
+    rate(req, "community_login", 20, 600000);
+    const b = await readBody(req);
+    const { user, cookie } = await community.login(b);
+    res.setHeader("Set-Cookie", cookie);
+    return send(res, 200, { user });
+  }
+  if (p === "/api/community/auth/logout" && req.method === "POST") {
+    res.setHeader("Set-Cookie", community.logout(req));
+    return send(res, 200, { ok: true });
+  }
+  if (p === "/api/community/posts" && req.method === "GET") {
+    return send(res, 200, {
+      posts: community.listPosts({
+        query: url.searchParams.get("q") || "",
+        sort: url.searchParams.get("sort") || "latest_reply",
+      }),
+    });
+  }
+  if (p === "/api/community/posts" && req.method === "POST") {
+    rate(req, "community_post", 15, 600000);
+    const b = await readBody(req);
+    const post = await community.createPost(community.getSessionUser(req), b);
+    return send(res, 201, { post });
+  }
+  const replyMatch = p.match(/^\/api\/community\/posts\/([^/]+)\/replies$/);
+  if (replyMatch && req.method === "POST") {
+    rate(req, "community_reply", 30, 600000);
+    const b = await readBody(req);
+    const post = await community.addReply(
+      replyMatch[1],
+      community.getSessionUser(req),
+      b,
+    );
+    return send(res, 201, { post });
+  }
+  const postDeleteMatch = p.match(/^\/api\/community\/posts\/([^/]+)$/);
+  if (postDeleteMatch && req.method === "DELETE") {
+    const result = await community.deletePost(
+      postDeleteMatch[1],
+      community.getSessionUser(req),
+    );
     return send(res, 200, result);
   }
   if (p === "/api/inquiries" && req.method === "POST") {
