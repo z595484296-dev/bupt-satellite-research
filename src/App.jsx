@@ -1,7 +1,15 @@
 import { Body, Attachments } from "./ArticleBody.jsx";
 import { SatelliteHero } from "./SatelliteHero.jsx";
 export { Body } from "./ArticleBody.jsx";
-import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
+import React, { useState, useEffect, useRef, useMemo, useContext, createContext, lazy, Suspense } from "react";
+import {
+  getInitialLang,
+  applyDocumentLang,
+  localizeSettings,
+  localizePartners,
+  localizeEntry,
+  EN_NAV,
+} from "./i18n.js";
 import {
   entryPath,
   readingTarget,
@@ -33,6 +41,7 @@ import {
   Circle,
   ArrowUpRight,
   Eye,
+  Globe,
 } from "@phosphor-icons/react";
 import {
   usePageMotion,
@@ -94,6 +103,7 @@ export function Link({ href, children, onClick, ...props }) {
     </a>
   );
 }
+const LangContext = createContext({ lang: "zh", toggleLang: () => {} });
 const nav = [
   ["/", "首页"],
   ["/about", "关于中心"],
@@ -117,16 +127,30 @@ function Label({ children }) {
 }
 let metricReporter = null;
 function ViewCount({ views }) {
+  const { lang } = useContext(LangContext);
   if (typeof views !== "number") return null;
   return (
-    <span className="view-count" aria-label={`阅读量 ${views}`}>
+    <span className="view-count" aria-label={lang === "en" ? `Views ${views}` : `阅读量 ${views}`}>
       <Eye size={14} aria-hidden="true" />
-      <span>阅读 {views}</span>
+      <span>{lang === "en" ? `Views ${views}` : `阅读 ${views}`}</span>
     </span>
   );
 }
 function ReadingLink({ entry, spaceUrl, children, onClick, ...props }) {
+  const { lang } = useContext(LangContext);
   const target = readingTarget(entry, spaceUrl);
+  const label =
+    lang === "en"
+      ? target.external
+        ? target.isSpace
+          ? "Visit Space"
+          : target.label === "阅读 PDF"
+            ? "Read PDF"
+            : "Read Original"
+        : entry.kind === "research"
+          ? "View Research"
+          : "Read Full Text"
+      : target.label;
   return (
     <Link
       href={target.href}
@@ -143,12 +167,16 @@ function ReadingLink({ entry, spaceUrl, children, onClick, ...props }) {
       }}
       {...props}
       {...(target.external
-        ? { target: "_blank", rel: "noreferrer", title: "在新窗口打开" }
+        ? {
+            target: "_blank",
+            rel: "noreferrer",
+            title: lang === "en" ? "Open in new tab" : "在新窗口打开",
+          }
         : {})}
     >
       {children || (
         <>
-          {target.label}
+          {label}
           {target.external ? (
             <ArrowUpRight size={18} />
           ) : (
@@ -160,6 +188,7 @@ function ReadingLink({ entry, spaceUrl, children, onClick, ...props }) {
   );
 }
 function Header({ path, settings }) {
+  const { lang, toggleLang } = useContext(LangContext);
   const [open, setOpen] = useState(false);
   const menuButton = useRef(null);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 20);
@@ -206,22 +235,32 @@ function Header({ path, settings }) {
         >
           {open ? <X size={24} /> : <List size={24} />}
         </button>
-        <nav id="main-nav" className={open ? "open" : ""} aria-label="主导航">
+        <nav id="main-nav" className={open ? "open" : ""} aria-label={lang === "en" ? "Main Navigation" : "主导航"}>
           {nav.slice(1).map(([url, title]) => (
             <Link
               key={url}
               href={url}
               aria-current={path.startsWith(url) ? "page" : undefined}
             >
-              {title}
+              {lang === "en" ? EN_NAV[url] : title}
             </Link>
           ))}
+          <button
+            type="button"
+            className="lang-switch"
+            onClick={toggleLang}
+            aria-label={lang === "en" ? "Switch to Chinese" : "Switch to English"}
+          >
+            <Globe size={15} weight="regular" aria-hidden="true" />
+            <span>{lang === "en" ? "中文" : "EN"}</span>
+          </button>
         </nav>
       </div>
     </header>
   );
 }
 function Footer({ s }) {
+  const { lang } = useContext(LangContext);
   const configuredIcp =
     typeof s.icpNumber === "string" ? s.icpNumber.trim() : "";
   const icpNumber = configuredIcp || "京ICP备2025123866号-2";
@@ -231,15 +270,15 @@ function Footer({ s }) {
         <Link
           className="footer-brand"
           href="/"
-          aria-label={s.affiliation + s.name}
+          aria-label={s.affiliation + " " + s.name}
         >
           <strong>{s.name}</strong>
           <span>{s.affiliation}</span>
         </Link>
-        <nav aria-label="页脚导航">
+        <nav aria-label={lang === "en" ? "Footer Navigation" : "页脚导航"}>
           {nav.slice(1).map(([url, title]) => (
             <Link key={url} href={url}>
-              {title}
+              {lang === "en" ? EN_NAV[url] : title}
             </Link>
           ))}
         </nav>
@@ -247,7 +286,7 @@ function Footer({ s }) {
           <span>{s.footer}</span>
           {!hostedMirror && (
             <Link className="footer-admin-link" href="/admin">
-              内容管理
+              {lang === "en" ? "Admin" : "内容管理"}
             </Link>
           )}
           <a
@@ -264,6 +303,7 @@ function Footer({ s }) {
   );
 }
 function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
+  const { lang } = useContext(LangContext);
   const vertical = layout === "editorial";
   const [selected, setSelected] = useState(() => {
     const index = s.directions.findIndex(
@@ -346,7 +386,7 @@ function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
           <TextLink
             to={directionContactPath(current, vertical ? "about" : "home")}
           >
-            探讨这一方向
+            {lang === "en" ? "Explore This Direction" : "探讨这一方向"}
           </TextLink>
         </div>
         {related.length > 0 ? (
@@ -371,8 +411,10 @@ function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
                   <div className="direction-meta cg-meta">
                     <p className="result-kind">
                       {entry.kind === "research"
-                        ? entry.format || "研究介绍"
-                        : "相关观点"}
+                        ? entry.format || (lang === "en" ? "Research" : "研究介绍")
+                        : lang === "en"
+                          ? "Insight"
+                          : "相关观点"}
                     </p>
                     <ViewCount views={entry.views} />
                   </div>
@@ -395,22 +437,38 @@ function DirectionExplorer({ s, entries, initialDirection, layout = "cards" }) {
           </div>
         ) : (
           <div className="direction-empty">
-            <p>这一方向的公开研究内容将陆续更新。</p>
-            <span>欢迎带着具体问题，与我们展开交流。</span>
-            <TextLink to="/research">浏览全部研究</TextLink>
+            <p>
+              {lang === "en"
+                ? "Public research for this direction will be updated soon."
+                : "这一方向的公开研究内容将陆续更新。"}
+            </p>
+            <span>
+              {lang === "en"
+                ? "Feel free to reach out with specific questions."
+                : "欢迎带着具体问题，与我们展开交流。"}
+            </span>
+            <TextLink to="/research">
+              {lang === "en" ? "Browse All Research" : "浏览全部研究"}
+            </TextLink>
           </div>
         )}
       </div>
     </div>
   );
 }
-function CollaborationCTA({ title = "下一步，一起探索" }) {
+function CollaborationCTA({ title }) {
+  const { lang } = useContext(LangContext);
+  const heading = title || (lang === "en" ? "What's Next" : "下一步，一起探索");
   return (
     <section className="collaboration-cta container" data-reveal-group>
-      <h2 data-reveal="title">{title}</h2>
-      <p data-reveal="fade">联合研究、产业交流、学术研讨。</p>
+      <h2 data-reveal="title">{heading}</h2>
+      <p data-reveal="fade">
+        {lang === "en"
+          ? "Joint research, industry exchange, and academic seminars."
+          : "联合研究、产业交流、学术研讨。"}
+      </p>
       <Link className="button" href="/contact" data-reveal="fade">
-        合作交流
+        {lang === "en" ? "Contact Us" : "合作交流"}
         <ArrowRight size={18} />
       </Link>
     </section>
@@ -455,6 +513,7 @@ function SemanticTitle({ text }) {
   ));
 }
 function Home({ s, entries, search, siteViews }) {
+  const { lang } = useContext(LangContext);
   const insights = entries
     .filter((entry) => entry.kind === "insight")
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
@@ -468,11 +527,11 @@ function Home({ s, entries, search, siteViews }) {
           <p data-intro-item>{s.heroSubtitle}</p>
           <div className="actions">
             <Link className="button" href="/research" data-intro-item>
-              探索研究
+              {lang === "en" ? "Explore Research" : "探索研究"}
               <ArrowRight size={18} />
             </Link>
             <Link className="button secondary" href="/about" data-intro-item>
-              认识中心
+              {lang === "en" ? "About Us" : "认识中心"}
             </Link>
           </div>
         </div>
@@ -482,7 +541,7 @@ function Home({ s, entries, search, siteViews }) {
         <div>
           <h2 data-reveal="title">{stripHeadingPeriod(s.aboutTitle)}</h2>
           <Link className="button secondary" href="/about" data-reveal="fade">
-            了解中心
+            {lang === "en" ? "Learn More" : "了解中心"}
             <ArrowRight size={18} />
           </Link>
         </div>
@@ -492,7 +551,9 @@ function Home({ s, entries, search, siteViews }) {
       </section>
       <section className="home-research" id="research-directions">
         <div className="container">
-          <h2 data-reveal="title">从关键问题出发</h2>
+          <h2 data-reveal="title">
+            {lang === "en" ? "From Key Questions" : "从关键问题出发"}
+          </h2>
           <div data-reveal="fade">
             <DirectionExplorer
               s={s}
@@ -505,9 +566,11 @@ function Home({ s, entries, search, siteViews }) {
       {insights.length > 0 && (
         <section className="container home-editorial">
           <div className="section-heading" data-reveal-group>
-            <h2 data-reveal="title">新的思考 持续发生</h2>
+            <h2 data-reveal="title">
+              {lang === "en" ? "New Thinking Continuous" : "新的思考 持续发生"}
+            </h2>
             <TextLink to="/insights" data-reveal="fade">
-              全部观点
+              {lang === "en" ? "All Insights" : "全部观点"}
             </TextLink>
           </div>
           <div className="insight-pair">
@@ -546,9 +609,11 @@ function Home({ s, entries, search, siteViews }) {
       {news.length > 0 && (
         <section className="container home-news">
           <div className="section-heading" data-reveal-group>
-            <h2 data-reveal="title">走进产业现场</h2>
+            <h2 data-reveal="title">
+              {lang === "en" ? "In the Industry" : "走进产业现场"}
+            </h2>
             <TextLink to="/news" data-reveal="fade">
-              全部动态
+              {lang === "en" ? "All News" : "全部动态"}
             </TextLink>
           </div>
           <div className="home-news-list">
@@ -577,10 +642,12 @@ function Home({ s, entries, search, siteViews }) {
         <div className="container home-visit-footer">
           <div
             className="home-visit-stat"
-            aria-label={`访问统计：${siteViews}`}
+            aria-label={lang === "en" ? `Visits: ${siteViews}` : `访问统计：${siteViews}`}
           >
             <Eye size={14} aria-hidden="true" />
-            <span>访问统计：{siteViews}</span>
+            <span>
+              {lang === "en" ? `Visits: ${siteViews}` : `访问统计：${siteViews}`}
+            </span>
           </div>
         </div>
       )}
@@ -588,6 +655,8 @@ function Home({ s, entries, search, siteViews }) {
   );
 }
 function About({ s, entries, search }) {
+  const { lang } = useContext(LangContext);
+  const partners = localizePartners(PARTNER_LINKS, lang);
   const founding = entries.find((entry) => entry.id === "center-established");
   const latest = entries
     .filter((entry) => entry.kind === "news" && entry.id !== founding?.id)
@@ -598,7 +667,7 @@ function About({ s, entries, search }) {
       <section className="about-masthead" aria-labelledby="about-title">
         <div className="container about-masthead-inner">
           <p className="page-kicker" data-reveal="fade">
-            关于中心
+            {lang === "en" ? "ABOUT US" : "关于中心"}
           </p>
           <h1 id="about-title" data-reveal="title">
             {stripHeadingPeriod(s.aboutTitle)}
@@ -608,10 +677,11 @@ function About({ s, entries, search }) {
           </p>
           <div className="actions" data-reveal="fade">
             <a className="button" href="#center-story">
-              认识中心
+              {lang === "en" ? "Center Profile" : "认识中心"}
             </a>
             <a className="button secondary" href="#about-research">
-              研究方向 <ArrowRight size={18} aria-hidden="true" />
+              {lang === "en" ? "Research Areas" : "研究方向"}{" "}
+              <ArrowRight size={18} aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -624,11 +694,13 @@ function About({ s, entries, search }) {
         aria-labelledby="center-story-title"
       >
         <div className="about-origin" data-reveal="fade">
-          <h2 id="center-story-title">中心简介</h2>
+          <h2 id="center-story-title">
+            {lang === "en" ? "Center Profile" : "中心简介"}
+          </h2>
           {founding?.date && (
             <div className="about-founded">
               <time dateTime={founding.date}>{date(founding.date)}</time>
-              <span>研究中心成立</span>
+              <span>{lang === "en" ? "Established" : "研究中心成立"}</span>
             </div>
           )}
         </div>
@@ -650,13 +722,26 @@ function About({ s, entries, search }) {
         aria-labelledby="about-disciplines-title"
       >
         <h2 id="about-disciplines-title" data-reveal="fade">
-          研究的学科基础
+          {lang === "en" ? "Academic Foundations" : "研究的学科基础"}
         </h2>
         <div className="about-discipline-list">
           {[
-            [Broadcast, "信息通信工程"],
-            [ShieldCheck, "网络空间安全"],
-            [ChartBar, "产业经济管理"],
+            [
+              Broadcast,
+              lang === "en"
+                ? "Information & Communication Engineering"
+                : "信息通信工程",
+            ],
+            [
+              ShieldCheck,
+              lang === "en" ? "Cyberspace Security" : "网络空间安全",
+            ],
+            [
+              ChartBar,
+              lang === "en"
+                ? "Industrial Economics & Management"
+                : "产业经济管理",
+            ],
           ].map(([Icon, title]) => (
             <div className="about-discipline" key={title} data-reveal="fade">
               <Icon size={29} weight="light" aria-hidden="true" />
@@ -674,12 +759,16 @@ function About({ s, entries, search }) {
           <div className="about-section-heading" data-reveal-group>
             <div>
               <h2 id="about-practice-title" data-reveal="title">
-                最新动态
+                {lang === "en" ? "Latest News" : "最新动态"}
               </h2>
-              <p data-reveal="fade">走进产业现场，围绕真实问题展开交流。</p>
+              <p data-reveal="fade">
+                {lang === "en"
+                  ? "Engaging directly with industry practice and real-world challenges."
+                  : "走进产业现场，围绕真实问题展开交流。"}
+              </p>
             </div>
             <TextLink to="/news" data-reveal="fade">
-              全部中心动态
+              {lang === "en" ? "All News" : "全部中心动态"}
             </TextLink>
           </div>
           <ol className="about-journal">
@@ -716,10 +805,10 @@ function About({ s, entries, search }) {
         <div className="container">
           <div className="about-section-heading" data-reveal-group>
             <h2 id="about-research-title" data-reveal="title">
-              我们关注的问题
+              {lang === "en" ? "Key Research Questions" : "我们关注的问题"}
             </h2>
             <TextLink to="/research" data-reveal="fade">
-              全部研究成果
+              {lang === "en" ? "All Research" : "全部研究成果"}
             </TextLink>
           </div>
           <div data-reveal="fade">
@@ -741,18 +830,20 @@ function About({ s, entries, search }) {
           <div className="about-section-heading" data-reveal-group>
             <div>
               <h2 id="about-partners-title" data-reveal="title">
-                友情链接
+                {lang === "en" ? "Friendly Links" : "友情链接"}
               </h2>
               <p data-reveal="fade">
-                与产业领军机构、垂直媒体及学术单位协同共建卫星互联网研究生态
+                {lang === "en"
+                  ? "Collaborating with industry leaders, media, and academic institutions to build the satellite internet ecosystem"
+                  : "与产业领军机构、垂直媒体及学术单位协同共建卫星互联网研究生态"}
               </p>
             </div>
             <TextLink to="/contact" data-reveal="fade">
-              合作交流
+              {lang === "en" ? "Contact Us" : "合作交流"}
             </TextLink>
           </div>
           <ul className="about-partners-grid">
-            {PARTNER_LINKS.map((partner) => (
+            {partners.map((partner) => (
               <li key={partner.name} data-reveal="fade">
                 {partner.href ? (
                   <a
@@ -832,15 +923,17 @@ function SearchField({ label, placeholder = label, value, onChange }) {
   );
 }
 function Library({ kind, entries, s }) {
+  const { lang } = useContext(LangContext);
   const { filters, update, reset, returnQuery } = useArchiveFilters();
-  const category = filters.category || "全部",
+  const allLabel = lang === "en" ? "All" : "全部";
+  const category = filters.category || allLabel,
     query = filters.query;
   const setCategory = (value) =>
-    update("category", value === "全部" ? "" : value);
+    update("category", value === allLabel || value === "全部" ? "" : value);
   const setQuery = (value) => update("query", value);
   const items = newestEntries(entries, kind);
   const cats = [
-    "全部",
+    allLabel,
     ...new Set(items.map((e) => e.category).filter(Boolean)),
   ];
   const filtered = filterEntries(items, filters);
@@ -857,42 +950,68 @@ function Library({ kind, entries, s }) {
     >
       <PageTitle
         en={research ? "RESEARCH & PUBLICATIONS" : "INSIGHTS"}
-        label={research ? "研究成果" : "观点洞察"}
-        title={research ? "从关键问题出发" : "新的思考 持续发生"}
+        label={
+          lang === "en"
+            ? research
+              ? "RESEARCH"
+              : "INSIGHTS"
+            : research
+              ? "研究成果"
+              : "观点洞察"
+        }
+        title={
+          lang === "en"
+            ? research
+              ? "From Key Questions"
+              : "New Thinking Continuous"
+            : research
+              ? "从关键问题出发"
+              : "新的思考 持续发生"
+        }
         description={
-          research ? "从商业模式到产业生态" : "理解产业变化，分享研究思考"
+          lang === "en"
+            ? research
+              ? "From business models to industrial ecosystems"
+              : "Understanding industry shifts and sharing research perspectives"
+            : research
+              ? "从商业模式到产业生态"
+              : "理解产业变化，分享研究思考"
         }
       />
       {research ? (
         <>
           <div className="archive-tools" data-reveal="fade">
             <SearchField
-              label="搜索研究成果"
-              placeholder="搜索成果、作者或关键词"
+              label={lang === "en" ? "Search research" : "搜索研究成果"}
+              placeholder={
+                lang === "en"
+                  ? "Search publications, authors, or keywords"
+                  : "搜索成果、作者或关键词"
+              }
               value={filters.query}
               onChange={(value) => update("query", value)}
             />
             <label className="archive-select">
-              <span>成果类型</span>
+              <span>{lang === "en" ? "Type" : "成果类型"}</span>
               <select
                 value={filters.category}
-                aria-label="成果类型"
+                aria-label={lang === "en" ? "Type" : "成果类型"}
                 onChange={(e) => update("category", e.target.value)}
               >
-                <option value="">全部类型</option>
+                <option value="">{lang === "en" ? "All Types" : "全部类型"}</option>
                 {researchTypes.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
               </select>
             </label>
             <label className="archive-select">
-              <span>年份</span>
+              <span>{lang === "en" ? "Year" : "年份"}</span>
               <select
                 value={filters.year}
-                aria-label="年份"
+                aria-label={lang === "en" ? "Year" : "年份"}
                 onChange={(e) => update("year", e.target.value)}
               >
-                <option value="">全部年份</option>
+                <option value="">{lang === "en" ? "All Years" : "全部年份"}</option>
                 {researchYears.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
@@ -901,13 +1020,17 @@ function Library({ kind, entries, s }) {
           </div>
           <div className="archive-summary">
             <p className="archive-count" role="status">
-              {filtered.length === items.length
-                ? `共 ${items.length} 项成果`
-                : `找到 ${filtered.length} 项，共 ${items.length} 项成果`}
+              {lang === "en"
+                ? filtered.length === items.length
+                  ? `${items.length} publications`
+                  : `${filtered.length} of ${items.length} publications`
+                : filtered.length === items.length
+                  ? `共 ${items.length} 项成果`
+                  : `找到 ${filtered.length} 项，共 ${items.length} 项成果`}
             </p>
             {Object.values(filters).some(Boolean) && (
               <button className="reset-filters" onClick={reset}>
-                重置筛选
+                {lang === "en" ? "Reset Filters" : "重置筛选"}
               </button>
             )}
           </div>
@@ -1066,6 +1189,7 @@ function useArchiveFilters() {
   };
 }
 function News({ entries }) {
+  const { lang } = useContext(LangContext);
   const { filters, update, reset, returnQuery } = useArchiveFilters();
   const [limit, setLimit] = useState(12);
   const items = newestEntries(entries, "news");
@@ -1084,25 +1208,33 @@ function News({ entries }) {
     <div className="container news-page">
       <PageTitle
         en="NEWS & ACTIVITIES"
-        label="中心动态"
-        title="记录每一步探索"
-        description="记录研究进展与交流实践"
+        label={lang === "en" ? "NEWS" : "中心动态"}
+        title={lang === "en" ? "Recording Every Exploration" : "记录每一步探索"}
+        description={
+          lang === "en"
+            ? "Documenting research progress and industry exchanges"
+            : "记录研究进展与交流实践"
+        }
       />
       <div className="archive-tools" data-reveal="fade">
         <SearchField
-          label="搜索中心动态"
-          placeholder="搜索活动、机构或关键词"
+          label={lang === "en" ? "Search news" : "搜索中心动态"}
+          placeholder={
+            lang === "en"
+              ? "Search events, organizations, or keywords"
+              : "搜索活动、机构或关键词"
+          }
           value={filters.query}
           onChange={(value) => update("query", value)}
         />
         <label className="archive-select">
-          <span>活动类型</span>
+          <span>{lang === "en" ? "Category" : "活动类型"}</span>
           <select
             value={filters.category}
-            aria-label="活动类型"
+            aria-label={lang === "en" ? "Category" : "活动类型"}
             onChange={(e) => update("category", e.target.value)}
           >
-            <option value="">全部类型</option>
+            <option value="">{lang === "en" ? "All Types" : "全部类型"}</option>
             {[...new Set(items.map((e) => e.category).filter(Boolean))].map(
               (value) => (
                 <option key={value}>{value}</option>
@@ -1111,13 +1243,13 @@ function News({ entries }) {
           </select>
         </label>
         <label className="archive-select">
-          <span>年份</span>
+          <span>{lang === "en" ? "Year" : "年份"}</span>
           <select
             value={filters.year}
-            aria-label="年份"
+            aria-label={lang === "en" ? "Year" : "年份"}
             onChange={(e) => update("year", e.target.value)}
           >
-            <option value="">全部年份</option>
+            <option value="">{lang === "en" ? "All Years" : "全部年份"}</option>
             {[
               ...new Set(items.map((e) => e.date?.slice(0, 4)).filter(Boolean)),
             ].map((value) => (
@@ -1249,12 +1381,17 @@ function BackToTop() {
   );
 }
 function Detail({ entry, entries, s }) {
+  const { lang } = useContext(LangContext);
   const articleRef = useRef(null);
   if (!entry)
     return (
       <div className="container empty">
-        <h1>内容暂未发布或不存在</h1>
-        <TextLink to="/">返回首页</TextLink>
+        <h1>
+          {lang === "en"
+            ? "Content not found or not yet published"
+            : "内容暂未发布或不存在"}
+        </h1>
+        <TextLink to="/">{lang === "en" ? "Back to Home" : "返回首页"}</TextLink>
       </div>
     );
   const e = entry;
@@ -1283,12 +1420,19 @@ function Detail({ entry, entries, s }) {
         href={archiveReturnPath(location.search, e.kind)}
       >
         <ArrowLeft />
-        返回
-        {e.kind === "research"
-          ? "研究成果"
-          : e.kind === "news"
-            ? "中心动态"
-            : "观点洞察"}
+        {lang === "en"
+          ? e.kind === "research"
+            ? "Back to Research"
+            : e.kind === "news"
+              ? "Back to News"
+              : "Back to Insights"
+          : `返回${
+              e.kind === "research"
+                ? "研究成果"
+                : e.kind === "news"
+                  ? "中心动态"
+                  : "观点洞察"
+            }`}
       </Link>
       <div className="metadata" data-reveal="fade">
         {e.category && <span className="tag">{e.category}</span>}
@@ -1437,6 +1581,7 @@ function Detail({ entry, entries, s }) {
   );
 }
 function Contact({ s, entries, search }) {
+  const { lang } = useContext(LangContext);
   const reduced = useReducedMotion();
   const context = contactContext(search, entries, s.directions);
   const [values, setValues] = useState({
@@ -1495,13 +1640,19 @@ function Contact({ s, entries, search }) {
       <div className="container">
         <PageTitle
           en="COLLABORATION"
-          label="合作交流"
-          title="下一步，一起探索"
-          description="联合研究、产业交流、学术研讨。"
+          label={lang === "en" ? "CONTACT" : "合作交流"}
+          title={lang === "en" ? "What's Next" : "下一步，一起探索"}
+          description={
+            lang === "en"
+              ? "Joint research, industry exchange, and academic seminars."
+              : "联合研究、产业交流、学术研讨。"
+          }
         />
         <div className="contact-grid">
           <div className="contact-intro">
-            <h2 data-reveal="title">找到共同的问题</h2>
+            <h2 data-reveal="title">
+              {lang === "en" ? "Finding Shared Questions" : "找到共同的问题"}
+            </h2>
             <div
               className="cooperation-types"
               ref={choicesRef}
@@ -1696,10 +1847,21 @@ function Contact({ s, entries, search }) {
   );
 }
 export function App() {
+  const [lang, setLang] = useState(getInitialLang);
+  const [enEntries, setEnEntries] = useState(null);
   const [path, setPath] = useState(location.pathname),
     [search, setSearch] = useState(location.search),
     [data, setData] = useState(null),
     [error, setError] = useState("");
+  const toggleLang = () => setLang((prev) => (prev === "en" ? "zh" : "en"));
+  useEffect(() => {
+    applyDocumentLang(lang);
+    if (lang === "en" && !enEntries) {
+      import("./en-entries.json")
+        .then((mod) => setEnEntries(mod.default || mod))
+        .catch(() => {});
+    }
+  }, [lang, enEntries]);
   const mainRef = useRef(null);
   const lastTrackedRef = useRef({ path: "", at: 0 });
   usePageMotion(
@@ -1819,22 +1981,35 @@ export function App() {
     sendMetric({ type: "pageview", path, referrer: document.referrer || "" });
   }, [path, Boolean(data)]);
   useEffect(() => {
+    const localizedS = localizeSettings(data?.settings, lang);
     const centerName =
-      (data?.settings.affiliation || "北京邮电大学经济管理学院") +
-      (data?.settings.name || "卫星互联网研究中心");
+      (localizedS?.affiliation ||
+        (lang === "en"
+          ? "School of Economics and Management, BUPT"
+          : "北京邮电大学经济管理学院")) +
+      (lang === "en" ? " · " : "") +
+      (localizedS?.name ||
+        (lang === "en"
+          ? "Satellite Internet Research Center"
+          : "卫星互联网研究中心"));
+    const matchedEntry = data?.entries.find((e) => href(e) === path);
+    const localizedEntry = localizeEntry(matchedEntry, enEntries, lang);
+    const navMatch = nav.find(([p]) => p !== "/" && path.startsWith(p));
     const pageTitle =
-      data?.entries.find((e) => href(e) === path)?.title ||
-      nav.find(([p]) => p !== "/" && path.startsWith(p))?.[1];
+      localizedEntry?.title ||
+      (navMatch ? (lang === "en" ? EN_NAV[navMatch[0]] : navMatch[1]) : "");
     document.title = pageTitle ? `${pageTitle} · ${centerName}` : centerName;
-    const entry = data?.entries.find((e) => href(e) === path);
     const description =
-      entry?.summary || entry?.title ||
-      `${centerName}，聚焦卫星互联网商业化与产业生态建设，连接技术创新与商业实践。`;
+      localizedEntry?.summary ||
+      localizedEntry?.title ||
+      (lang === "en"
+        ? `${centerName}, focusing on satellite internet commercialization and industrial ecosystems.`
+        : `${centerName}，聚焦卫星互联网商业化与产业生态建设，连接技术创新与商业实践。`);
     if (description)
       document
         .querySelector('meta[name="description"]')
         ?.setAttribute("content", description);
-  }, [path, data]);
+  }, [path, data, lang, enEntries]);
   if (path.startsWith("/admin"))
     if (hostedMirror)
       return (
@@ -1857,8 +2032,14 @@ export function App() {
         {error && <button onClick={refresh}>重试</button>}
       </div>
     );
-  const s = data.settings,
-    entries = data.entries;
+  const s = localizeSettings(data.settings, lang),
+    entries = useMemo(
+      () =>
+        lang === "en" && enEntries
+          ? data.entries.map((e) => localizeEntry(e, enEntries, lang))
+          : data.entries,
+      [data.entries, enEntries, lang],
+    );
   let page =
     path === "/" ? (
       <Home
@@ -1887,15 +2068,15 @@ export function App() {
       />
     );
   return (
-    <>
+    <LangContext.Provider value={{ lang, toggleLang }}>
       <a className="skip-link" href="#main">
-        跳至正文
+        {lang === "en" ? "Skip to content" : "跳至正文"}
       </a>
       <Header path={path + search} settings={s} />
       <main id="main" tabIndex={-1} ref={mainRef}>
         {page}
       </main>
       <Footer s={s} />
-    </>
+    </LangContext.Provider>
   );
 }
