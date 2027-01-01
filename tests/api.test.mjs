@@ -78,6 +78,16 @@ test("persistent CMS, publication, files, inquiries and access boundaries", asyn
             : JSON.stringify(body),
     });
   }
+  await t.test("paused community blocks reads and mutations", async () => {
+    for (const [method, path] of [
+      ["GET", "auth/me"], ["GET", "posts"], ["POST", "auth/register"],
+      ["POST", "auth/login"], ["POST", "auth/logout"], ["POST", "posts"],
+      ["POST", "posts/example/replies"], ["DELETE", "posts/example"],
+    ]) {
+      const r = await call("/api/community/" + path, { method });
+      assert.equal(r.status, 404, method + " " + path);
+    }
+  });
   let data, entry, media;
   await t.test("public seed and private data boundary", async () => {
     let r = await call("/api/content");

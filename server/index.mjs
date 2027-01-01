@@ -32,8 +32,10 @@ const sessions = new Map(),
 await initStorage();
 const analytics = createAnalytics({ dataDir, readData });
 await analytics.init();
-const community = createCommunity({ dataDir });
-await community.init();
+// Keep stored posts and accounts untouched while public discussion is paused.
+const communityEnabled = false;
+const community = communityEnabled ? createCommunity({ dataDir }) : null;
+await community?.init();
 const flowus = await createFlowusService();
 const sitesMirror = createSitesMirror({
   flowusBusy: async () => (await flowus.status()).running,
@@ -205,6 +207,9 @@ async function upload(req) {
 async function api(req, res, url) {
   originCheck(req);
   const p = url.pathname;
+  if (!community && /^\/api\/community(?:\/|$)/i.test(p)) {
+    return send(res, 404, { error: "Not found" });
+  }
   if (p === "/api/content" && req.method === "GET") {
     const data = publicContent(await readData("content.json"));
     return send(res, 200, {
