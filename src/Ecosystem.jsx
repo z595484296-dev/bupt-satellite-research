@@ -74,11 +74,53 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState("register");
   const [authNotice, setAuthNotice] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [authForm, setAuthForm] = useState({
     nickname: "",
     email: "",
     password: "",
   });
+  const [currentUser, setCurrentUser] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [communityLoading, setCommunityLoading] = useState(false);
+  const [communityQuery, setCommunityQuery] = useState("");
+  const [communitySort, setCommunitySort] = useState("latest_reply");
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [postForm, setPostForm] = useState({ title: "", body: "" });
+  const [postError, setPostError] = useState("");
+  const [postBusy, setPostBusy] = useState(false);
+  const [activePostId, setActivePostId] = useState(null);
+  const [replyForm, setReplyForm] = useState({ nickname: "", body: "" });
+  const [replyError, setReplyError] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
+
+  const loadCommunity = async (q = communityQuery, sort = communitySort) => {
+    setCommunityLoading(true);
+    try {
+      const [meRes, postsRes] = await Promise.all([
+        fetch("/api/community/auth/me"),
+        fetch(
+          `/api/community/posts?q=${encodeURIComponent(q)}&sort=${encodeURIComponent(sort)}`,
+        ),
+      ]);
+      if (meRes.ok) {
+        const meJson = await meRes.json();
+        setCurrentUser(meJson.user || null);
+      }
+      if (postsRes.ok) {
+        const postsJson = await postsRes.json();
+        setPosts(Array.isArray(postsJson.posts) ? postsJson.posts : []);
+      }
+    } catch {
+      // ignore transient network errors
+    } finally {
+      setCommunityLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab === "community") loadCommunity();
+  }, [tab, communitySort]);
 
   useEffect(() => {
     if (!authModalOpen) return;
@@ -95,13 +137,104 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
     setAuthModalOpen(true);
   };
 
-  const handleAuthSubmit = (e) => {
+  const handleStartDiscussion = () => {
+    if (currentUser) {
+      setComposerOpen(true);
+      setPostError("");
+    } else {
+      openAuthModal("register");
+    }
+  };
+
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
-    setAuthNotice(
-      en
-        ? "Public registration is not yet open; your information was not saved. Please reach out via the Contact form in the meantime."
-        : "公开讨论区尚未正式开放注册，您的信息未被保存。如需交流合作，请通过「合作交流」表单联系我们。",
-    );
+    setAuthBusy(true);
+    setAuthNotice("");
+    try {
+      const endpoint =
+        authMode === "register"
+          ? "/api/community/auth/register"
+          : "/api/community/auth/login";
+      const payload =
+        authMode === "register"
+          ? authForm
+          : { email: authForm.email, password: authForm.password };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || (en ? "Request failed." : "操作失败，请稍后重试。"));
+      setCurrentUser(json.user);
+      setAuthModalOpen(false);
+      setAuthForm({ nickname: "", email: "", password: "" });
+      setComposerOpen(true);
+    } catch (err) {
+      setAuthNotice(err.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/community/auth/logout", { method: "POST" }).catch(() => {});
+    setCurrentUser(null);
+    setComposerOpen(false);
+  };
+
+  const handleCreatePost = async (e) => {
+    e.preventDefault();
+    setPostBusy(true);
+    setPostError("");
+    try {
+      const res = await fetch("/api/community/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postForm),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || (en ? "Failed to post." : "发布失败。"));
+      setPosts((prev) => [json.post, ...prev]);
+      setPostForm({ title: "", body: "" });
+      setComposerOpen(false);
+      setActivePostId(json.post.id);
+    } catch (err) {
+      setPostError(err.message);
+    } finally {
+      setPostBusy(false);
+    }
+  };
+
+  const handleAddReply = async (e, postId) => {
+    e.preventDefault();
+    setReplyBusy(true);
+    setReplyError("");
+    try {
+      const res = await fetch(`/api/community/posts/${postId}/replies`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(replyForm),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || (en ? "Failed to reply." : "评论失败。"));
+      setPosts((prev) => prev.map((p) => (p.id === postId ? json.post : p)));
+      setReplyForm({ nickname: "", body: "" });
+    } catch (err) {
+      setReplyError(err.message);
+    } finally {
+      setReplyBusy(false);
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    const res = await fetch(`/api/community/posts/${postId}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      if (activePostId === postId) setActivePostId(null);
+    }
   };
 
   useEffect(() => {
@@ -499,7 +632,7 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
             <button
               type="button"
               className="button"
-              onClick={() => openAuthModal("register")}
+              onClick={handleStartDiscussion}
             >
               <UserCircle size={18} aria-hidden="true" />
               {en ? "Start a Discussion" : "发起讨论"}
@@ -509,20 +642,259 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
                 ? "Starting a discussion requires registration and login. Commenting does not require an account."
                 : "发起讨论需注册并登录，评论无需注册。"}
             </p>
+            <div className="eco-community-user">
+              {currentUser ? (
+                <>
+                  <span>{currentUser.nickname}</span>
+                  <button
+                    type="button"
+                    className="reset-filters"
+                    onClick={handleLogout}
+                  >
+                    {en ? "Log out" : "退出"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="reset-filters"
+                  onClick={() => openAuthModal("login")}
+                >
+                  {en ? "Log In" : "登录"}
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="eco-empty-card eco-community-notice">
-            <h3>{en ? "Public Discussion Not Yet Open" : "公开讨论尚未开放"}</h3>
-            <p>
-              {en
-                ? "In accordance with site governance and compliance review requirements, public posting and commenting are temporarily disabled while moderation workflows are finalized. Once open, all posts and comments will be reviewed before publication."
-                : "按照网站管理与合规核验要求，公开讨论区当前暂未开放写入。正式开放后，主帖与评论将默认实行「先审后发」机制，经审核通过后公开展示。"}
-            </p>
-            <EcosystemLink className="button secondary" href="/contact">
-              {en ? "Submit Private Inquiry" : "私下提交问题或建议"}
-              <ArrowRight size={18} aria-hidden="true" />
-            </EcosystemLink>
+          {composerOpen && currentUser && (
+            <form className="eco-composer" onSubmit={handleCreatePost}>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                placeholder={en ? "Discussion title" : "讨论标题"}
+                value={postForm.title}
+                onChange={(e) =>
+                  setPostForm({ ...postForm, title: e.target.value })
+                }
+              />
+              <textarea
+                required
+                rows={4}
+                maxLength={5000}
+                placeholder={
+                  en
+                    ? "Share your question or thoughts…"
+                    : "写下你想讨论的问题或观点……"
+                }
+                value={postForm.body}
+                onChange={(e) =>
+                  setPostForm({ ...postForm, body: e.target.value })
+                }
+              />
+              {postError && <p className="eco-inline-error">{postError}</p>}
+              <div className="eco-composer-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => setComposerOpen(false)}
+                >
+                  {en ? "Cancel" : "取消"}
+                </button>
+                <button type="submit" className="button" disabled={postBusy}>
+                  {postBusy
+                    ? en
+                      ? "Posting…"
+                      : "发布中…"
+                    : en
+                      ? "Post"
+                      : "发布"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="eco-community-tools">
+            <label className="eco-search">
+              <MagnifyingGlass size={17} aria-hidden="true" />
+              <input
+                type="search"
+                value={communityQuery}
+                onChange={(e) => setCommunityQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") loadCommunity(communityQuery, communitySort);
+                }}
+                placeholder={en ? "Search discussions…" : "搜索讨论……"}
+              />
+            </label>
+            <select
+              className="eco-sort"
+              value={communitySort}
+              onChange={(e) => setCommunitySort(e.target.value)}
+              aria-label={en ? "Sort discussions" : "排序方式"}
+            >
+              <option value="latest_reply">{en ? "Latest Reply" : "最新回复"}</option>
+              <option value="newest">{en ? "Newest" : "最新发布"}</option>
+              <option value="most_replies">{en ? "Most Replies" : "最多讨论"}</option>
+            </select>
           </div>
+
+          {communityLoading && posts.length === 0 ? (
+            <div className="eco-empty-card">
+              <p>{en ? "Loading discussions…" : "正在加载讨论……"}</p>
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="eco-empty-card">
+              <h3>{en ? "No discussions yet" : "还没有讨论"}</h3>
+              <p>
+                {en
+                  ? "Be the first to start a conversation on satellite internet."
+                  : "点击上方「发起讨论」，发布第一个卫星互联网话题。"}
+              </p>
+            </div>
+          ) : (
+            <ol className="eco-post-list">
+              {posts.map((post) => {
+                const expanded = activePostId === post.id;
+                return (
+                  <li key={post.id} className="eco-post-card">
+                    <div className="eco-post-head">
+                      <div>
+                        <h3>
+                          <button
+                            type="button"
+                            className="eco-post-title-btn"
+                            onClick={() => {
+                              setActivePostId(expanded ? null : post.id);
+                              setReplyError("");
+                            }}
+                          >
+                            {post.title}
+                          </button>
+                        </h3>
+                        <p className="eco-post-meta">
+                          <span>{post.authorNickname}</span>
+                          <span>
+                            {post.createdAt.slice(0, 16).replace("T", " ")}
+                          </span>
+                          <span>
+                            {en
+                              ? `${post.replies.length} replies`
+                              : `${post.replies.length} 条评论`}
+                          </span>
+                        </p>
+                      </div>
+                      {currentUser?.id === post.authorId && (
+                        <button
+                          type="button"
+                          className="reset-filters"
+                          onClick={() => handleDeletePost(post.id)}
+                        >
+                          {en ? "Delete" : "删除"}
+                        </button>
+                      )}
+                    </div>
+                    <p className="eco-post-body">{post.body}</p>
+
+                    <button
+                      type="button"
+                      className="eco-reply-toggle"
+                      onClick={() => {
+                        setActivePostId(expanded ? null : post.id);
+                        setReplyError("");
+                      }}
+                    >
+                      <ChatCircleText size={15} aria-hidden="true" />
+                      {expanded
+                        ? en
+                          ? "Hide replies"
+                          : "收起评论"
+                        : en
+                          ? `Reply (${post.replies.length})`
+                          : `评论 / 回复 (${post.replies.length})`}
+                    </button>
+
+                    {expanded && (
+                      <div className="eco-replies-box">
+                        {post.replies.length > 0 && (
+                          <ol className="eco-reply-list">
+                            {post.replies.map((r, idx) => (
+                              <li key={r.id} className="eco-reply-item">
+                                <div className="eco-reply-meta">
+                                  <strong>{r.authorNickname}</strong>
+                                  <span>#{idx + 1}</span>
+                                  <span>
+                                    {r.createdAt.slice(0, 16).replace("T", " ")}
+                                  </span>
+                                </div>
+                                <p>{r.body}</p>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                        <form
+                          className="eco-reply-form"
+                          onSubmit={(e) => handleAddReply(e, post.id)}
+                        >
+                          {!currentUser && (
+                            <input
+                              type="text"
+                              maxLength={24}
+                              placeholder={
+                                en
+                                  ? "Nickname (optional, defaults to Guest)"
+                                  : "昵称（选填，默认“访客”）"
+                              }
+                              value={replyForm.nickname}
+                              onChange={(e) =>
+                                setReplyForm({
+                                  ...replyForm,
+                                  nickname: e.target.value,
+                                })
+                              }
+                            />
+                          )}
+                          <textarea
+                            required
+                            rows={2}
+                            maxLength={2000}
+                            placeholder={
+                              en
+                                ? "Write a comment (no account required)…"
+                                : "写下评论（无需注册）……"
+                            }
+                            value={replyForm.body}
+                            onChange={(e) =>
+                              setReplyForm({
+                                ...replyForm,
+                                body: e.target.value,
+                              })
+                            }
+                          />
+                          {replyError && (
+                            <p className="eco-inline-error">{replyError}</p>
+                          )}
+                          <button
+                            type="submit"
+                            className="button secondary"
+                            disabled={replyBusy}
+                          >
+                            {replyBusy
+                              ? en
+                                ? "Sending…"
+                                : "发送中…"
+                              : en
+                                ? "Post Comment"
+                                : "发表评论"}
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </section>
       )}
 
@@ -636,27 +1008,27 @@ export default function Ecosystem({ s, entries, search, lang = "zh" }) {
               </p>
 
               {authNotice && (
-                <div className="eco-auth-notice" role="status">
-                  <p>{authNotice}</p>
-                  <EcosystemLink
-                    href="/contact"
-                    className="text-link"
-                    onClick={() => setAuthModalOpen(false)}
-                  >
-                    {en ? "Go to Contact Form" : "前往合作交流表单"}
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </EcosystemLink>
-                </div>
+                <p className="eco-inline-error" role="alert">
+                  {authNotice}
+                </p>
               )}
 
-              <button type="submit" className="button eco-auth-submit">
-                {authMode === "register"
+              <button
+                type="submit"
+                className="button eco-auth-submit"
+                disabled={authBusy}
+              >
+                {authBusy
                   ? en
-                    ? "Create Account"
-                    : "注册并继续"
-                  : en
-                    ? "Log In"
-                    : "登录"}
+                    ? "Submitting…"
+                    : "提交中…"
+                  : authMode === "register"
+                    ? en
+                      ? "Create Account"
+                      : "注册并继续"
+                    : en
+                      ? "Log In"
+                      : "登录"}
               </button>
             </form>
           </div>
